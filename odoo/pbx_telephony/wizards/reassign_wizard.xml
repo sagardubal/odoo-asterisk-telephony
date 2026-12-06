@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_telephony_reassign_wizard_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.reassign.wizard.form</field>
+        <field name="model">pbx.telephony.reassign.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="from_user_id" />
+                        <field name="action" widget="radio" />
+                        <field
+                            name="to_user_id"
+                            invisible="action != 'transfer'"
+                            required="action == 'transfer'"
+                        />
+                        <field name="release_team_id" invisible="action != 'release'" />
+                        <field name="reason" />
+                    </group>
+                    <group string="Move">
+                        <field name="include_customers" />
+                        <field name="affinity_count" string="Customers" />
+                        <field name="include_dids" />
+                        <field name="did_count" string="Dedicated DIDs" />
+                        <field name="include_pool" />
+                    </group>
+                </group>
+                <div class="text-muted" invisible="action != 'release'">
+                    Released customers route by DID again (dedicated owner or team
+                    queue) until someone speaks to them. Released dedicated DIDs
+                    become shared DIDs of the chosen team.
+                </div>
+                <footer>
+                    <button name="action_confirm" type="object" string="Apply" class="btn-primary" />
+                    <button special="cancel" string="Cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_reassign_wizard_action" model="ir.actions.act_window">
+        <field name="name">Reassign Portfolio</field>
+        <field name="res_model">pbx.telephony.reassign.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- analog (FXS) gateways and their ports -->
+    <record id="pbx_gateway_port_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.gateway.port.list</field>
+        <field name="model">pbx.telephony.gateway.port</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0"
+                  decoration-danger="push_state == 'error'" decoration-warning="differs and person_id">
+                <header>
+                    <button name="action_pbx_push" type="object" string="Push to gateway" icon="fa-upload" />
+                    <button name="action_pbx_release" type="object" string="Free the port"
+                            icon="fa-unlink" confirm="The port is cleared on the gateway. Continue?" />
+                </header>
+                <field name="gateway_id" readonly="1" optional="hide" />
+                <field name="label" readonly="1" />
+                <field name="index" readonly="1" optional="hide" />
+                <field name="person_id" options="{'no_create': True}"
+                       placeholder="Assign a Phone User" />
+                <field name="number" />
+                <field name="device_number" optional="show" />
+                <field name="device_name" optional="hide" />
+                <field name="online_status" widget="badge" optional="show"
+                       decoration-success="online_status == 'online'"
+                       decoration-muted="online_status == 'unknown'" />
+                <field name="push_state" widget="badge"
+                       decoration-success="push_state == 'ok'" decoration-danger="push_state == 'error'" />
+                <field name="push_error" optional="show" />
+                <field name="differs" column_invisible="1" />
+                <button name="action_pbx_push" type="object" icon="fa-upload" title="Push to gateway" />
+            </list>
+        </field>
+    </record>
+
+    <record id="pbx_gateway_port_view_kanban" model="ir.ui.view">
+        <field name="name">pbx.telephony.gateway.port.kanban</field>
+        <field name="model">pbx.telephony.gateway.port</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="gateway_id" create="0" sample="1">
+                <field name="push_state" />
+                <field name="online_status" />
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-baseline">
+                            <field name="label" class="fw-bold" />
+                            <field name="number" class="ms-auto fs-5 fw-bold" />
+                        </div>
+                        <field name="person_id" class="text-truncate" />
+                        <div t-if="!record.person_id.raw_value" class="text-muted small">Free</div>
+                        <footer class="mt-1">
+                            <field name="online_status" widget="badge"
+                                   decoration-success="online_status == 'online'"
+                                   decoration-muted="online_status == 'unknown'" />
+                            <field name="push_state" widget="badge" class="ms-auto"
+                                   decoration-success="push_state == 'ok'"
+                                   decoration-danger="push_state == 'error'" />
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="pbx_gateway_port_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.gateway.port.search</field>
+        <field name="model">pbx.telephony.gateway.port</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="person_id" />
+                <field name="gateway_id" />
+                <filter name="free" string="Free" domain="[('person_id', '=', False)]" />
+                <filter name="assigned" string="Assigned" domain="[('person_id', '!=', False)]" />
+                <filter name="failed" string="Push failed" domain="[('push_state', '=', 'error')]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_gateway" string="Gateway" context="{'group_by': 'gateway_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="pbx_gateway_port_action" model="ir.actions.act_window">
+        <field name="name">Analog Ports</field>
+        <field name="res_model">pbx.telephony.gateway.port</field>
+        <field name="view_mode">list,kanban</field>
+        <field name="search_view_id" ref="pbx_gateway_port_view_search" />
+        <field name="context">{'search_default_group_gateway': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No analog gateways yet</p>
+            <p>Add the gateways under System &gt; Analog Gateways; their ports appear here.
+                Pick a Phone User on a port: the person's analog number goes onto that port.</p>
+        </field>
+    </record>
+
+    <record id="pbx_gateway_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.gateway.list</field>
+        <field name="model">pbx.telephony.gateway</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle" />
+                <field name="name" />
+                <field name="key" />
+                <field name="host" />
+                <field name="port_count" />
+                <field name="used_count" />
+                <field name="online_count" />
+                <field name="last_sync" optional="show" />
+                <field name="sync_error" optional="show" />
+            </list>
+        </field>
+    </record>
+
+    <record id="pbx_gateway_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.gateway.form</field>
+        <field name="model">pbx.telephony.gateway</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_pbx_read" type="object" string="Read from gateway"
+                            icon="fa-refresh" invisible="not id" />
+                </header>
+                <sheet>
+                    <div class="alert alert-warning" role="alert" invisible="not sync_error">
+                        <field name="sync_error" class="d-inline" />
+                    </div>
+                    <div class="oe_title"><h1><field name="name" placeholder="Dinstar 1" /></h1></div>
+                    <group>
+                        <group>
+                            <field name="key" placeholder="unit1" />
+                            <field name="host" placeholder="10.0.9.2" />
+                            <field name="port_count" />
+                        </group>
+                        <group>
+                            <field name="used_count" />
+                            <field name="online_count" />
+                            <field name="last_sync" />
+                            <field name="active" widget="boolean_toggle" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Ports" name="ports">
+                            <field name="port_ids" context="{'active_test': False}">
+                                <list editable="bottom" create="0" delete="0"
+                                      decoration-danger="push_state == 'error'">
+                                    <field name="label" readonly="1" />
+                                    <field name="person_id" options="{'no_create': True}" />
+                                    <field name="number" />
+                                    <field name="device_number" />
+                                    <field name="online_status" widget="badge"
+                                           decoration-success="online_status == 'online'" />
+                                    <field name="push_state" widget="badge"
+                                           decoration-success="push_state == 'ok'"
+                                           decoration-danger="push_state == 'error'" />
+                                    <field name="push_error" optional="hide" />
+                                    <button name="action_pbx_push" type="object" icon="fa-upload"
+                                            title="Push to gateway" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Where it is, which floor, MAC, ..." />
+                        </page>
+                    </notebook>
+                    <div class="text-muted small">
+                        The gateway's address and admin login live in the PBX connector
+                        ([gateway:<field name="key" class="d-inline" readonly="1" />] in its ini),
+                        not in Odoo. The port password is taken from FreePBX.
+                    </div>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_gateway_action" model="ir.actions.act_window">
+        <field name="name">Analog Gateways</field>
+        <field name="res_model">pbx.telephony.gateway</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,78 @@
+.o_voip_softphone {
+    width: 300px;
+    height: auto;
+    max-height: 70%;
+    z-index: 1001;
+
+    .o_voip_softphone_header {
+        background-color: $o-community-color !important;
+        .o_voip_status_icon {
+            color: $o-info;
+            &.o_voip_connected {
+                color: $o-success !important;
+            }
+            &.o_voip_disconnected {
+                color: $o-danger !important;
+            }
+            &.o_voip_connecting {
+                color: $o-warning !important;
+            }
+        }
+    }
+
+    .o_voip_softphone_content {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        overflow-y: auto;
+        .nav-tabs {
+            justify-content: space-evenly;
+            .nav-item {
+                flex: 1;
+            }
+        }
+    }
+    .o_voip_softphone_detail {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        overflow-y: auto;
+        min-height: 300px;
+        max-height: calc(60vh - 200px);
+    }
+    .o_voip_softphone_footer {
+        border-top: 1px solid var(--border-color, #d8dadd) !important;
+    }
+}
+
+// Usable on a phone - full width, bigger
+// buttons and keys, room for the on-screen keyboard.
+@include media-breakpoint-down(md) {
+    .o_voip_softphone {
+        width: 100%;
+        left: 0;
+        right: 0 !important;
+        max-height: 92%;
+        border-radius: 14px 14px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+
+        .o_voip_softphone_header {
+            min-height: 48px;
+        }
+        .btn {
+            min-height: 44px;
+            min-width: 44px;
+        }
+        .nav-tabs .nav-link {
+            padding-top: 12px;
+            padding-bottom: 12px;
+        }
+        .o_voip_softphone_detail {
+            max-height: calc(80vh - 160px);
+        }
+        input.form-control {
+            font-size: 16px; // no zoom-in on iOS
+            min-height: 44px;
+        }
+    }
+}

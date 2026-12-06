@@ -1,0 +1,3 @@
+; Dynamic features. Only extension phones (PJSIP/<digits>) may use them (checked in the Gosub).
+pbxfwd => *3,self,Gosub(feat-fwd,s,1)
+pbxconf => *5,self,Gosub(feat-conf,s,1)

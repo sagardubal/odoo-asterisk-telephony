@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- Runs on install AND on every update (also the voip_oca rename path,
+         where post_init_hook would not run). Never overwrites an existing token. -->
+    <function model="pbx.telephony.router" name="_ensure_route_token" />
+</odoo>

@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="voip_call_pbx_view_list" model="ir.ui.view">
+        <field name="name">voip.call.list.pbx</field>
+        <field name="model">voip.call</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list
+                create="0"
+                decoration-danger="pbx_is_missed and not pbx_called_back"
+                decoration-muted="pbx_direction == 'internal'"
+            >
+                <field name="pbx_date" />
+                <field name="pbx_direction" />
+                <field name="phone_number" />
+                <field name="partner_id" optional="show" />
+                <field name="pbx_lead_id" optional="hide" />
+                <field name="user_id" widget="many2one_avatar_user" />
+                <field name="pbx_team_id" optional="show" />
+                <field name="pbx_did_id" optional="show" />
+                <field name="pbx_line" optional="show" />
+                <field name="pbx_queue" optional="hide" />
+                <field
+                    name="pbx_disposition"
+                    widget="badge"
+                    decoration-info="pbx_disposition == 'voicemail'"
+                    decoration-success="pbx_disposition == 'answered'"
+                    decoration-danger="pbx_disposition in ('missed', 'busy', 'failed')"
+                />
+                <field name="pbx_ring_seconds" optional="show" />
+                <field name="pbx_duration" sum="Talk" />
+                <field name="pbx_after_hours" optional="hide" />
+                <field name="pbx_called_back" optional="hide" />
+                <field name="pbx_callback_minutes" optional="hide" />
+                <field name="pbx_is_missed" column_invisible="1" />
+                <field name="pbx_has_recording" column_invisible="1" />
+                <field name="pbx_can_play_recording" column_invisible="1" />
+                <field name="pbx_has_voicemail" column_invisible="1" />
+                <field name="pbx_source" optional="hide" />
+                <field name="pbx_analysis_state" optional="show" widget="badge"
+                       decoration-success="pbx_analysis_state == 'done'"
+                       decoration-danger="pbx_analysis_state == 'error'" />
+                <field name="pbx_analysis_score" optional="hide" />
+                <button
+                    name="action_pbx_play_recording"
+                    type="object"
+                    icon="fa-play-circle"
+                    title="Play recording"
+                    invisible="not pbx_can_play_recording or pbx_has_voicemail"
+                />
+                <button
+                    name="action_pbx_play_recording"
+                    type="object"
+                    icon="fa-envelope-o"
+                    string="Voicemail"
+                    title="Play the caller's voicemail message"
+                    class="btn-link text-info"
+                    invisible="not pbx_has_voicemail or not pbx_can_play_recording"
+                />
+                <button name="action_pbx_send_analysis" type="object" icon="fa-magic"
+                        title="Send for analysis" invisible="not pbx_can_play_recording" />
+            </list>
+        </field>
+    </record>
+
+    <record id="voip_call_pbx_view_form" model="ir.ui.view">
+        <field name="name">voip.call.form.pbx</field>
+        <field name="model">voip.call</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_pbx_send_analysis" type="object" string="Send for analysis"
+                            icon="fa-magic" invisible="not pbx_can_play_recording"
+                            confirm="The call's details and a 48-hour link to its recording go to the analysis API. Continue?" />
+                    <button
+                        name="action_pbx_play_recording"
+                        type="object"
+                        string="Play recording"
+                        icon="fa-play-circle"
+                        class="btn-primary"
+                        invisible="not pbx_can_play_recording or pbx_has_voicemail"
+                    />
+                    <button
+                        name="action_pbx_play_recording"
+                        type="object"
+                        string="Play voicemail"
+                        icon="fa-envelope-o"
+                        class="btn-primary"
+                        invisible="not pbx_has_voicemail or not pbx_can_play_recording"
+                    />
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="phone_number" readonly="1" /></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="pbx_date" />
+                            <field name="pbx_direction" readonly="1" />
+                            <field name="pbx_disposition" readonly="1" />
+                            <field name="user_id" readonly="1" />
+                            <field name="pbx_team_id" readonly="1" />
+                            <field name="partner_id" />
+                            <field name="pbx_lead_id" />
+                        </group>
+                        <group>
+                            <field name="pbx_did_id" readonly="1" />
+                            <field name="pbx_line" readonly="1" />
+                            <field name="pbx_trunk" readonly="1" />
+                            <field name="pbx_queue" readonly="1" />
+                            <field name="pbx_callee" readonly="1" />
+                            <field name="pbx_c2c_status" readonly="1" invisible="not pbx_c2c_status" />
+                            <field name="pbx_c2c_target" readonly="1" invisible="not pbx_c2c_target" />
+                            <field name="pbx_ring_seconds" readonly="1" />
+                            <field name="pbx_duration" readonly="1" />
+                            <field name="pbx_after_hours" readonly="1" />
+                            <field name="pbx_tags" readonly="1" />
+                            <field name="pbx_has_recording" readonly="1" />
+                            <field name="pbx_recording_private" readonly="1" invisible="not pbx_has_recording" />
+                            <field name="pbx_can_play_recording" invisible="1" />
+                            <field name="pbx_has_voicemail" readonly="1" invisible="not pbx_has_voicemail" />
+                        </group>
+                    </group>
+                    <div class="alert alert-info mb-2" role="status" invisible="pbx_has_recording">
+                        <i class="fa fa-microphone-slash me-1" />
+                        No recording for this call. Calls logged only by the Odoo softphone
+                        (before the PBX connector, or not yet matched to a PBX record) have
+                        none; an administrator can import older PBX history with
+                        <code>pbx-connector backfill</code>.
+                    </div>
+                    <div class="alert alert-info mb-2" role="status" invisible="not pbx_has_voicemail">
+                        <i class="fa fa-envelope-o me-1" title="Voicemail" />
+                        <strong>Voicemail.</strong> Nobody answered and the caller left a message<span invisible="not pbx_can_play_recording">:</span><span invisible="pbx_can_play_recording"> (private).</span>
+                        <button name="action_pbx_play_recording" type="object" string="Play voicemail"
+                                class="btn btn-link p-0 align-baseline" invisible="not pbx_can_play_recording" />
+                    </div>
+                    <div class="alert alert-success mb-2" role="status" invisible="not pbx_can_play_recording or pbx_has_voicemail">
+                        <i class="fa fa-play-circle me-1" />
+                        A recording exists:
+                        <button name="action_pbx_play_recording" type="object" string="Play recording"
+                                class="btn btn-link p-0 align-baseline" />
+                    </div>
+                    <div class="alert alert-warning mb-2" role="status" invisible="not pbx_has_recording or pbx_can_play_recording">
+                        <i class="fa fa-lock me-1" title="Private" />
+                        <strong>Private recording.</strong> Only members of
+                        'Telephony: play private recordings' can play it.
+                    </div>
+                    <group string="Call-back" invisible="not pbx_is_missed">
+                        <field name="pbx_is_missed" invisible="1" />
+                        <field name="pbx_called_back" readonly="1" />
+                        <field name="pbx_callback_call_id" readonly="1" />
+                        <field name="pbx_callback_minutes" readonly="1" />
+                    </group>
+                    <group string="Call API" invisible="not pbx_api_reference and not pbx_api_metadata"
+                           groups="pbx_telephony.group_manager">
+                        <field name="pbx_api_key_id" />
+                        <field name="pbx_api_reference" />
+                        <field name="pbx_api_metadata" />
+                        <field name="pbx_api_callback_url" />
+                        <field name="pbx_webhook_state" />
+                        <field name="pbx_webhook_attempts" />
+                        <field name="pbx_webhook_error" invisible="not pbx_webhook_error" />
+                    </group>
+                    <group string="Lead" name="pbx_links" invisible="not pbx_lead_id">
+                        <field name="pbx_lead_id" readonly="1" />
+                    </group>
+                    <group string="Analysis" invisible="pbx_analysis_state == 'none'">
+                        <field name="pbx_analysis_state" widget="badge"
+                               decoration-success="pbx_analysis_state == 'done'"
+                               decoration-info="pbx_analysis_state == 'sent'"
+                               decoration-danger="pbx_analysis_state == 'error'" />
+                        <field name="pbx_analysis_error" invisible="not pbx_analysis_error" />
+                        <field name="pbx_analysis_sent_at" />
+                        <field name="pbx_analysis_done_at" invisible="not pbx_analysis_done_at" />
+                        <field name="pbx_analysis_score" invisible="pbx_analysis_state != 'done'" />
+                        <field name="pbx_analysis_sentiment" invisible="not pbx_analysis_sentiment" />
+                    </group>
+                    <field name="pbx_analysis_summary" invisible="not pbx_analysis_summary" nolabel="1" />
+                    <group string="Transcript" invisible="not pbx_analysis_transcript">
+                        <field name="pbx_analysis_transcript" nolabel="1" colspan="2" />
+                    </group>
+                    <group string="PBX">
+                        <field name="pbx_pbx_uniqueid" />
+                        <field name="pbx_source" readonly="1" />
+                        <field name="state" readonly="1" />
+                    </group>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="voip_call_pbx_view_pivot" model="ir.ui.view">
+        <field name="name">voip.call.pivot.pbx</field>
+        <field name="model">voip.call</field>
+        <field name="arch" type="xml">
+            <pivot string="Calls" sample="1">
+                <field name="user_id" type="row" />
+                <field name="pbx_direction" type="col" />
+                <field name="pbx_answered_pct" type="measure" />
+                <field name="pbx_ring_seconds" type="measure" />
+                <field name="pbx_duration" type="measure" />
+            </pivot>
+        </field>
+    </record>
+
+    <record id="voip_call_pbx_view_graph" model="ir.ui.view">
+        <field name="name">voip.call.graph.pbx</field>
+        <field name="model">voip.call</field>
+        <field name="arch" type="xml">
+            <graph string="Calls" type="bar" stacked="1" sample="1">
+                <field name="pbx_date" interval="day" />
+                <field name="pbx_disposition" />
+            </graph>
+        </field>
+    </record>
+
+    <record id="voip_call_pbx_view_search" model="ir.ui.view">
+        <field name="name">voip.call.search.pbx</field>
+        <field name="model">voip.call</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="phone_number" />
+                <field name="partner_id" />
+                <field name="user_id" />
+                <field name="pbx_team_id" />
+                <field name="pbx_did_id" />
+                <filter
+                    name="today"
+                    string="Today"
+                    domain="[('pbx_date', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0, 0, 0)).to_utc().strftime('%Y-%m-%d %H:%M:%S'))]"
+                />
+                <filter
+                    name="this_week"
+                    string="This Week"
+                    domain="[('pbx_date', '&gt;=', (context_today() + relativedelta(days=-6, weekday=0)).strftime('%Y-%m-%d'))]"
+                />
+                <filter name="pbx_date" string="Date" date="pbx_date" />
+                <separator />
+                <filter name="inbound" string="Inbound" domain="[('pbx_direction', '=', 'inbound')]" />
+                <filter name="outbound" string="Outbound" domain="[('pbx_direction', '=', 'outbound')]" />
+                <filter name="internal" string="Internal" domain="[('pbx_direction', '=', 'internal')]" />
+                <separator />
+                <filter name="answered" string="Answered" domain="[('pbx_disposition', '=', 'answered')]" />
+                <filter name="missed" string="Missed inbound" domain="[('pbx_is_missed', '=', 1)]" />
+                <filter
+                    name="not_called_back"
+                    string="Missed &amp; not called back"
+                    domain="[('pbx_is_missed', '=', 1), ('pbx_called_back', '=', False)]"
+                />
+                <filter name="after_hours" string="After hours" domain="[('pbx_after_hours', '=', True)]" />
+                <filter name="recorded" string="Recorded" domain="[('pbx_has_recording', '=', True)]" />
+                <filter name="private_recording" string="Private recording"
+                        domain="[('pbx_has_recording', '=', True), ('pbx_recording_private', '=', True)]" />
+                <filter name="voicemail" string="Voicemail" domain="[('pbx_has_voicemail', '=', True)]" />
+                <separator />
+                <filter name="line_plivo" string="Plivo" domain="[('pbx_line', '=', 'plivo')]" />
+                <filter name="line_gsm" string="GSM" domain="[('pbx_line', '=', 'gsm')]" />
+                <filter name="line_matrix" string="Matrix analog" domain="[('pbx_line', '=', 'matrix')]" />
+                <filter name="line_internal" string="Internal line" domain="[('pbx_line', '=', 'internal')]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_team" string="Team" context="{'group_by': 'pbx_team_id'}" />
+                    <filter name="group_agent" string="Agent" context="{'group_by': 'user_id'}" />
+                    <filter name="group_did" string="DID" context="{'group_by': 'pbx_did_id'}" />
+                    <filter name="group_line" string="Line" context="{'group_by': 'pbx_line'}" />
+                    <filter name="group_disposition" string="Disposition" context="{'group_by': 'pbx_disposition'}" />
+                    <filter name="group_day" string="Day" context="{'group_by': 'pbx_date:day'}" />
+                    <filter name="group_caller" string="Caller" context="{'group_by': 'phone_number'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="voip_call_pbx_action_report" model="ir.actions.act_window">
+        <field name="name">Call Analysis</field>
+        <field name="res_model">voip.call</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="search_view_id" ref="voip_call_pbx_view_search" />
+        <field name="context">{
+            'search_default_this_week': 1,
+            'pivot_measures': ['__count', 'pbx_answered_pct', 'pbx_ring_seconds', 'pbx_duration'],
+        }</field>
+        <field
+            name="view_ids"
+            eval="[(5, 0, 0),
+                   (0, 0, {'view_mode': 'graph', 'view_id': ref('voip_call_pbx_view_graph')}),
+                   (0, 0, {'view_mode': 'pivot', 'view_id': ref('voip_call_pbx_view_pivot')}),
+                   (0, 0, {'view_mode': 'list', 'view_id': ref('voip_call_pbx_view_list')}),
+                   (0, 0, {'view_mode': 'form', 'view_id': ref('voip_call_pbx_view_form')})]"
+        />
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No calls yet</p>
+            <p>Calls arrive from FreePBX through the PBX connector. Agents see their own calls only.</p>
+        </field>
+    </record>
+
+    <!-- the Calls button of leads -->
+    <record id="voip_call_pbx_action_records" model="ir.actions.act_window">
+        <field name="name">Calls</field>
+        <field name="res_model">voip.call</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('voip_call_pbx_view_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('voip_call_pbx_view_form')})]" />
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="crm_lead_view_form_pbx_calls" model="ir.ui.view">
+        <field name="name">crm.lead.form.pbx.calls</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_pbx_calls" type="object" class="oe_stat_button" icon="fa-phone"
+                        invisible="not pbx_call_count">
+                    <field name="pbx_call_count" widget="statinfo" string="Calls" />
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="voip_call_pbx_action_missed" model="ir.actions.act_window">
+        <field name="name">Missed &amp; Not Called Back</field>
+        <field name="res_model">voip.call</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="voip_call_pbx_view_search" />
+        <field name="domain">[('pbx_is_missed', '=', 1), ('pbx_called_back', '=', False)]</field>
+        <field
+            name="view_ids"
+            eval="[(5, 0, 0),
+                   (0, 0, {'view_mode': 'list', 'view_id': ref('voip_call_pbx_view_list')}),
+                   (0, 0, {'view_mode': 'form', 'view_id': ref('voip_call_pbx_view_form')})]"
+        />
+    </record>
+
+    <record id="action_pbx_telephony_dashboard" model="ir.actions.client">
+        <field name="name">Telephony Dashboard</field>
+        <field name="tag">pbx_telephony.dashboard</field>
+    </record>
+
+    <!-- every call of every Phone User as bars in time, by department -->
+    <!-- telecaller funnels (Sankey), each real call counted once -->
+    <record id="action_pbx_telecaller_dashboard" model="ir.actions.client">
+        <field name="name">Telecaller Dashboard</field>
+        <field name="tag">pbx_telephony.telecaller_dashboard</field>
+    </record>
+
+    <record id="action_pbx_call_timeline" model="ir.actions.client">
+        <field name="name">Call Timeline</field>
+        <field name="tag">pbx_telephony.call_timeline</field>
+    </record>
+
+    <!-- voip_oca's plain call log: add the play icon too -->
+    <record id="voip_call_list_view_pbx_play" model="ir.ui.view">
+        <field name="name">voip.call.list.pbx.play</field>
+        <field name="model">voip.call</field>
+        <field name="inherit_id" ref="pbx_telephony.voip_call_list_view" />
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="pbx_source" optional="show" />
+                <field name="pbx_can_play_recording" column_invisible="1" />
+                <button name="action_pbx_play_recording" type="object" icon="fa-play-circle"
+                        title="Play recording" invisible="not pbx_can_play_recording" />
+            </field>
+        </field>
+    </record>
+</odoo>

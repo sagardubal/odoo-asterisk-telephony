@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_telephony_did_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.did.list</field>
+        <field name="model">pbx.telephony.did</field>
+        <field name="arch" type="xml">
+            <list
+                decoration-warning="state == 'flagged'"
+                decoration-muted="state == 'retired'"
+            >
+                <header>
+                    <button
+                        name="action_sync_plivo"
+                        type="object"
+                        string="Sync DIDs from Plivo"
+                        display="always"
+                        groups="pbx_telephony.group_manager"
+                    />
+                </header>
+                <field name="number" />
+                <field name="name" />
+                <field name="line_type" />
+                <field name="mode" />
+                <field name="user_id" widget="many2one_avatar_user" />
+                <field name="team_id" />
+                <field name="fwd_summary" optional="show" />
+                <field name="caller_tune_mode" optional="show" />
+                <field name="usage" optional="hide" />
+                <field name="pool_user_ids" widget="many2many_tags" optional="show" />
+                <field
+                    name="state"
+                    widget="badge"
+                    decoration-success="state == 'active'"
+                    decoration-warning="state == 'flagged'"
+                />
+            </list>
+        </field>
+    </record>
+
+    <!-- card view -->
+    <record id="pbx_telephony_did_view_kanban" model="ir.ui.view">
+        <field name="name">pbx.telephony.did.kanban</field>
+        <field name="model">pbx.telephony.did</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" sample="1">
+                <field name="state" />
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5" />
+                        <field name="number" class="text-muted" />
+                        <div class="small mt-1">
+                            <field name="line_type" /> · <field name="mode" />
+                        </div>
+                        <field name="team_id" class="small" />
+                        <footer class="mt-1">
+                            <field name="user_id" widget="many2one_avatar_user" readonly="1" />
+                            <field name="state" widget="badge" class="ms-auto"
+                                   decoration-success="state == 'active'"
+                                   decoration-warning="state == 'flagged'" />
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_did_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.did.form</field>
+        <field name="model">pbx.telephony.did</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button
+                        name="action_flag"
+                        type="object"
+                        string="Flag"
+                        invisible="state != 'active'"
+                        groups="pbx_telephony.group_manager"
+                    />
+                    <button
+                        name="action_retire"
+                        type="object"
+                        string="Retire"
+                        invisible="state == 'retired'"
+                        groups="pbx_telephony.group_manager"
+                    />
+                    <button
+                        name="action_reactivate"
+                        type="object"
+                        string="Reactivate"
+                        invisible="state == 'active'"
+                        groups="pbx_telephony.group_manager"
+                    />
+                    <field name="state" widget="statusbar" />
+                </header>
+                <sheet>
+                    <widget
+                        name="web_ribbon"
+                        title="Archived"
+                        bg_color="text-bg-danger"
+                        invisible="active"
+                    />
+                    <div class="oe_title">
+                        <label for="number" />
+                        <h1><field name="number" placeholder="+1 555 010 0123" /></h1>
+                        <field name="name" placeholder="Label, e.g. customer care" />
+                    </div>
+                    <group>
+                        <group string="Line">
+                            <field name="line_type" />
+                            <field name="trunk_id" />
+                            <field name="gateway_port" invisible="line_type != 'gsm'" />
+                            <field name="usage" />
+                            <field name="in_directory" />
+                            <field name="active" invisible="1" />
+                            <field name="company_id" groups="base.group_multi_company" />
+                        </group>
+                        <group string="Inbound routing (unknown callers)">
+                            <field name="mode" widget="radio" />
+                            <field
+                                name="user_id"
+                                required="mode == 'dedicated'"
+                                widget="many2one_avatar_user"
+                            />
+                            <field name="team_id" />
+                            <div
+                                colspan="2"
+                                class="text-muted small"
+                                invisible="mode != 'shared' or team_id"
+                            >No team: unknown callers go to the default queue.</div>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="forwarding" string="Forwarding &amp; caller tune">
+                            <group>
+                                <group>
+                                    <field name="fwd_enabled" widget="boolean_toggle" />
+                                </group>
+                                <group>
+                                    <field name="fwd_summary" invisible="not fwd_enabled" />
+                                </group>
+                            </group>
+                            <div class="text-muted small mb-2">
+                                On: every call to this number rings everyone on priority 1
+                                together; if nobody answers, priority 2 rings, and so on.
+                                Off: the normal routing above applies. People can also be
+                                added from Phone Users (Incoming numbers).
+                            </div>
+                            <group invisible="not fwd_enabled">
+                                <field name="fwd_ring_seconds" />
+                            </group>
+                            <field name="fwd_ring_ids" invisible="not fwd_enabled">
+                                <list editable="bottom" default_order="priority, id">
+                                    <field name="priority" string="P" />
+                                    <field name="person_id" options="{'no_create': True}" />
+                                    <field name="team_id" options="{'no_create': True}" />
+                                    <field name="extension" placeholder="e.g. 123" />
+                                </list>
+                            </field>
+                            <group string="Caller tune">
+                                <group>
+                                    <field name="caller_tune_mode" widget="radio" />
+                                    <field name="caller_tune" filename="caller_tune_name"
+                                           invisible="caller_tune_mode != 'custom'"
+                                           required="caller_tune_mode == 'custom'" />
+                                    <field name="caller_tune_name" invisible="1" />
+                                </group>
+                                <group>
+                                    <div class="text-muted small" colspan="2">
+                                        What callers hear while the phones ring. Changes reach
+                                        the PBX within about a minute.
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+                        <page name="pool" string="Outbound caller-ID pool">
+                            <field name="outbound_allowed" invisible="1" />
+                            <div class="text-muted mb-2" invisible="outbound_allowed">
+                                Flagged / retired: never presented as caller ID,
+                                still receives inbound calls.
+                            </div>
+                            <field name="pool_user_ids" widget="many2many_tags_avatar" />
+                        </page>
+                        <page name="history" string="Compliance log">
+                            <field name="log_ids" readonly="1">
+                                <list>
+                                    <field name="date" />
+                                    <field name="user_id" />
+                                    <field name="event" />
+                                    <field name="from_did_id" />
+                                    <field name="reason" />
+                                </list>
+                            </field>
+                        </page>
+                        <page name="notes" string="Notes">
+                            <field name="notes" />
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_did_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.did.search</field>
+        <field name="model">pbx.telephony.did</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="number" />
+                <field name="name" />
+                <field name="user_id" />
+                <field name="team_id" />
+                <field name="pool_user_ids" />
+                <filter name="active_state" string="Active" domain="[('state', '=', 'active')]" />
+                <filter name="flagged" string="Flagged" domain="[('state', '=', 'flagged')]" />
+                <filter name="retired" string="Retired" domain="[('state', '=', 'retired')]" />
+                <separator />
+                <filter name="dedicated" string="Dedicated" domain="[('mode', '=', 'dedicated')]" />
+                <filter name="shared" string="Shared" domain="[('mode', '=', 'shared')]" />
+                <separator />
+                <filter name="gsm" string="GSM" domain="[('line_type', '=', 'gsm')]" />
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_team" string="Team" context="{'group_by': 'team_id'}" />
+                    <filter name="group_owner" string="Owner" context="{'group_by': 'user_id'}" />
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_did_action" model="ir.actions.act_window">
+        <field name="name">DIDs</field>
+        <field name="res_model">pbx.telephony.did</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first number</p>
+            <p>
+                Plivo DIDs and GSM SIMs. Import them from Excel with the columns
+                documented in the module README.
+            </p>
+        </field>
+    </record>
+
+    <!-- Compliance log -->
+    <record id="pbx_telephony_did_log_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.did.log.list</field>
+        <field name="model">pbx.telephony.did.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date" />
+                <field name="user_id" />
+                <field name="event" />
+                <field name="did_id" />
+                <field name="from_did_id" />
+                <field name="phone" optional="show" />
+                <field name="used_date" optional="show" />
+                <field name="old_state" optional="hide" />
+                <field name="new_state" optional="hide" />
+                <field name="reason" />
+            </list>
+        </field>
+    </record>
+    <record id="pbx_telephony_did_log_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.did.log.search</field>
+        <field name="model">pbx.telephony.did.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="did_id" />
+                <field name="user_id" />
+                <field name="reason" />
+                <filter name="switch" string="Caller-ID switches" domain="[('event', '=', 'switch')]" />
+                <filter
+                    name="flags"
+                    string="Flag / retire"
+                    domain="[('event', 'in', ('flag', 'retire', 'reactivate'))]"
+                />
+                <group expand="0" string="Group By">
+                    <filter name="group_user" string="Employee" context="{'group_by': 'user_id'}" />
+                    <filter name="group_did" string="DID" context="{'group_by': 'did_id'}" />
+                    <filter name="group_date" string="Date" context="{'group_by': 'date:day'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="pbx_telephony_did_log_action" model="ir.actions.act_window">
+        <field name="name">Caller-ID Log</field>
+        <field name="res_model">pbx.telephony.did.log</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.PhoneMenu">
+        <Dropdown t-if="visible" position="'bottom-end'" menuClass="'o_pbx_phone_menu p-3'">
+            <button class="o_nav_entry" title="Call routing: where my calls ring, caller ID">
+                <i
+                    t-attf-class="fa fa-lg #{ringIcon} #{state.data.ring_mode and state.data.ring_mode !== 'office' ? 'text-warning' : (state.data.forward_to_mobile ? 'text-success' : '')}"
+                />
+                <small class="ms-1 d-none d-md-inline" t-if="currentDid" t-esc="currentDid.number" />
+            </button>
+            <t t-set-slot="content">
+                <!-- where my calls ring -->
+                <t t-if="state.data.ring_modes and state.data.ring_modes.length">
+                    <div class="fw-bold mb-1">Where should my calls ring?</div>
+                    <div t-foreach="state.data.ring_modes" t-as="m" t-key="m[0]" class="form-check">
+                        <input
+                            class="form-check-input"
+                            type="radio"
+                            name="pbx_ring_mode"
+                            t-att-id="'pbx_ring_' + m[0]"
+                            t-att-checked="state.data.ring_mode === m[0]"
+                            t-att-disabled="state.busy"
+                            t-on-change="() => this.onRingMode(m[0])"
+                        />
+                        <label class="form-check-label" t-att-for="'pbx_ring_' + m[0]" t-esc="m[1]" />
+                    </div>
+                    <div class="text-muted small mt-1 mb-3">
+                        <t t-if="state.data.ring_mobile">Mobile: <t t-esc="state.data.ring_mobile" /></t>
+                        <t t-else="">No mobile set: add your Work Mobile in My Preferences for the away choices.</t>
+                    </div>
+                </t>
+                <div class="form-check form-switch mb-2">
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="pbx_forward_toggle"
+                        t-att-checked="state.data.forward_to_mobile"
+                        t-att-disabled="state.busy"
+                        t-on-change="onToggleForward"
+                    />
+                    <label class="form-check-label" for="pbx_forward_toggle">
+                        At office: customer calls I miss go to my mobile
+                    </label>
+                </div>
+                <div class="text-muted small mb-3" t-if="!state.data.has_forward_mobile">
+                    Set a valid mobile number in My Preferences to enable forwarding.
+                </div>
+                <div class="fw-bold mb-1">Caller ID for my next call</div>
+                <div class="text-muted small mb-1" t-if="state.data.next_call_only">
+                    Applies to your next call only, then back to your default.
+                </div>
+                <div t-if="!state.data.pool.length" class="text-muted small">
+                    No numbers assigned to you yet.
+                </div>
+                <div
+                    t-foreach="state.data.pool"
+                    t-as="did"
+                    t-key="did.id"
+                    t-attf-class="form-check #{did.outbound_allowed ? '' : 'text-muted'}"
+                >
+                    <input
+                        class="form-check-input"
+                        type="radio"
+                        name="pbx_did"
+                        t-att-id="'pbx_did_' + did.id"
+                        t-att-checked="did.id === (state.pendingDidId or state.data.current_did_id)"
+                        t-att-disabled="!did.outbound_allowed or state.busy"
+                        t-on-change="() => this.onPickDid(did)"
+                    />
+                    <label class="form-check-label" t-att-for="'pbx_did_' + did.id">
+                        <t t-esc="did.name" />
+                        <span t-if="!did.outbound_allowed" class="badge text-bg-warning ms-1" t-esc="did.state" />
+                    </label>
+                </div>
+                <div class="border-top mt-3 pt-2 d-flex gap-3 small">
+                    <a href="#" t-on-click.prevent="openDashboard">My call stats</a>
+                    <a href="#" t-on-click.prevent="openMissed">My missed calls</a>
+                </div>
+                <div t-if="state.pendingDidId" class="mt-2">
+                    <input
+                        class="form-control form-control-sm mb-1"
+                        placeholder="Reason for switching (logged)"
+                        t-model="state.reason"
+                    />
+                    <button class="btn btn-primary btn-sm me-1" t-on-click="confirmSwitch" t-att-disabled="state.busy">Switch</button>
+                    <button class="btn btn-secondary btn-sm" t-on-click="cancelSwitch">Cancel</button>
+                </div>
+            </t>
+        </Dropdown>
+    </t>
+</templates>

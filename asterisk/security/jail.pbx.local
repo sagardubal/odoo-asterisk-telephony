@@ -1,0 +1,21 @@
+# /etc/fail2ban/jail.d/pbx.local - Asterisk jail. Ignore the LAN, gateways and branch IPs:
+# 20-postinstall.sh fills ignoreip from PBX_ALLOW_NETS + PBX_ALLOW_NETS6 (/etc/pbx/pbx.env).
+# gateway heartbeats (OPTIONS answered 401) otherwise look like failed logins and get banned.
+[DEFAULT]
+ignoreip = @PBX_F2B_IGNORE@
+
+[asterisk]
+enabled  = true
+filter   = asterisk
+port     = 5060,5061,8089
+# FreePBX writes the security channel to /var/log/asterisk/fail2ban (logger.conf: fail2ban => notice,security);
+# the connector's [security] security_log reads the same file.
+logpath  = /var/log/asterisk/fail2ban
+maxretry = 5
+findtime = 600
+bantime  = 3600
+
+[sshd]
+enabled  = true
+maxretry = 4
+bantime  = 3600

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_pa_command_list" model="ir.ui.view">
+        <field name="name">pbx.pa.command.list</field>
+        <field name="model">pbx.pa.command</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="create_date" string="Requested" />
+                <field name="create_uid" string="By" />
+                <field name="device_id" />
+                <field name="kind" />
+                <field name="audio_ids" widget="many2many_tags" />
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-danger="state in ('failed', 'expired')" decoration-info="state in ('pending', 'sent')" />
+                <field name="result" />
+            </list>
+        </field>
+    </record>
+
+    <record id="action_pbx_pa_command" model="ir.actions.act_window">
+        <field name="name">Play now history</field>
+        <field name="res_model">pbx.pa.command</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

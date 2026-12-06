@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="view_users_form_pbx" model="ir.ui.view">
+        <field name="name">res.users.form.pbx.telephony</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="pbx_telephony.view_users_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='voip']/group" position="after">
+                <group name="pbx_routing" string="Call routing">
+                    <group>
+                        <field name="pbx_extension" placeholder="defaults to VoIP username" />
+                        <field name="pbx_team_id" />
+                        <field name="pbx_forward_to_mobile" widget="boolean_toggle" />
+                        <field name="pbx_sip_chat" widget="boolean_toggle" />
+                        <field name="pbx_directory_show_mobile" widget="boolean_toggle" />
+                        <field name="pbx_forward_mobile" />
+                        <field name="pbx_forward_mobile_valid" invisible="1" />
+                        <div
+                            colspan="2"
+                            class="text-warning small"
+                            invisible="pbx_forward_mobile_valid or not pbx_forward_mobile"
+                        >Not an allowed forwarding number: forwarding will be skipped.</div>
+                        <field name="pbx_forward_mobile_shared" invisible="1" groups="pbx_telephony.group_manager" />
+                        <div
+                            colspan="2"
+                            class="text-warning small"
+                            invisible="not pbx_forward_mobile_shared"
+                            groups="pbx_telephony.group_manager"
+                        >This number is also set on other users (<field
+                                name="pbx_forward_mobile_shared_count"
+                                class="d-inline"
+                            /> users share it).</div>
+                    </group>
+                    <group>
+                        <field name="pbx_did_pool_ids" widget="many2many_tags" />
+                        <field name="pbx_default_did_id" />
+                        <field name="pbx_outbound_did_id" readonly="1" string="Next call only" />
+                    </group>
+                </group>
+                <group string="Devices (who rings where)">
+                    <group>
+                        <field name="pbx_call_using" widget="radio" />
+                        <field name="pbx_c2c_device_id" invisible="pbx_call_using != 'desk'"
+                               options="{'no_create': True}" />
+                        <field name="pbx_api_available" widget="boolean_toggle"
+                               groups="pbx_telephony.group_manager" />
+                        <field name="pbx_primary_device_id" options="{'no_create': True}" />
+                    </group>
+                    <group>
+                        <button name="action_pbx_create_standard_devices" type="object"
+                                string="Add desk / browser / analog devices" class="btn-link"
+                                icon="fa-plus" groups="pbx_telephony.group_manager"
+                                help="Desk = PBX Extension, browser = VoIP username or 99+desk, analog = desk+200" />
+                    </group>
+                    <field name="pbx_device_ids" nolabel="1" colspan="2" context="{'default_user_id': id}">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle" />
+                            <field name="kind" />
+                            <field name="extension" />
+                            <field name="ring_inbound" widget="boolean_toggle" />
+                            <field name="dial_override" optional="hide" />
+                        </list>
+                    </field>
+                    <div colspan="2" class="text-muted small">
+                        No devices = incoming calls ring the PBX Extension through FreePBX Follow Me.
+                        Primary device set = it rings alone first (about 3 rings), then only the other
+                        devices; empty = all devices ring at once. The same applies to team calls.
+                    </div>
+                </group>
+                <group string="Dedicated DIDs">
+                    <field name="pbx_dedicated_did_ids" nolabel="1" colspan="2" readonly="1">
+                        <list>
+                            <field name="number" />
+                            <field name="name" />
+                            <field name="state" />
+                        </list>
+                    </field>
+                </group>
+                <div groups="pbx_telephony.group_manager">
+                    <button
+                        name="action_pbx_view_affinities"
+                        type="object"
+                        class="btn-link"
+                        icon="fa-users"
+                    >
+                        <field name="pbx_affinity_count" class="me-1" />
+                        customers
+                    </button>
+                    <button
+                        name="action_pbx_reassign_portfolio"
+                        type="object"
+                        string="Reassign Portfolio"
+                        class="btn-secondary ms-2"
+                        icon="fa-exchange"
+                    />
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- My Preferences: employees manage their own forwarding + default DID. -->
+    <record id="view_users_form_simple_modif_pbx" model="ir.ui.view">
+        <field name="name">res.users.preferences.pbx.telephony</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="pbx_telephony.view_users_form_simple_modif" />
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='voip']/group" position="after">
+                <group string="Call routing">
+                    <field name="pbx_forward_to_mobile" widget="boolean_toggle" />
+                    <field
+                        name="pbx_forward_mobile"
+                        required="pbx_forward_to_mobile"
+                        placeholder="Your mobile, e.g. 99900 12345"
+                    />
+                    <field name="pbx_sip_chat" widget="boolean_toggle" />
+                    <field name="pbx_directory_show_mobile" widget="boolean_toggle" />
+                    <field name="pbx_did_pool_ids" invisible="1" />
+                    <field
+                        name="pbx_default_did_id"
+                        options="{'no_create': True, 'no_open': True}"
+                    />
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Managers: who forwards where, and which numbers are shared. -->
+    <record id="view_users_pbx_forwarding_list" model="ir.ui.view">
+        <field name="name">res.users.list.pbx.forwarding</field>
+        <field name="model">res.users</field>
+        <field name="priority">100</field>
+        <field name="groups_id" eval="[(4, ref('pbx_telephony.group_manager'))]" />
+        <field name="arch" type="xml">
+            <list
+                create="0"
+                delete="0"
+                decoration-muted="not pbx_forward_mobile_valid"
+            >
+                <field name="name" />
+                <field name="pbx_extension" />
+                <field name="pbx_team_id" />
+                <field name="pbx_forward_to_mobile" widget="boolean_toggle" readonly="1" />
+                <field name="pbx_forward_mobile" />
+                <field name="pbx_forward_mobile_valid" />
+                <field name="pbx_forward_mobile_shared" widget="boolean_toggle" readonly="1" groups="pbx_telephony.group_manager" />
+                <field name="pbx_forward_mobile_shared_count" groups="pbx_telephony.group_manager" />
+            </list>
+        </field>
+    </record>
+    <record id="view_users_pbx_forwarding_search" model="ir.ui.view">
+        <field name="name">res.users.search.pbx.forwarding</field>
+        <field name="model">res.users</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="pbx_team_id" />
+                <filter
+                    name="shared_forward"
+                    string="Shared forwarding number"
+                    domain="[('pbx_forward_mobile_shared', '=', True)]"
+                />
+                <filter
+                    name="forward_on"
+                    string="Forwarding on"
+                    domain="[('pbx_forward_to_mobile', '=', True)]"
+                />
+                <group expand="0" string="Group By">
+                    <filter name="group_team" string="Team" context="{'group_by': 'pbx_team_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_users_pbx_forwarding" model="ir.actions.act_window">
+        <field name="name">Call Forwarding</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('share', '=', False)]</field>
+        <field
+            name="view_ids"
+            eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_users_pbx_forwarding_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_users_form')})]"
+        />
+        <field name="search_view_id" ref="view_users_pbx_forwarding_search" />
+    </record>
+
+    <!-- Managers: everyone's phone setup in one editable list
+         (extension, browser login, click-to-call device). -->
+    <record id="view_users_pbx_phones_list" model="ir.ui.view">
+        <field name="name">res.users.list.pbx.phones</field>
+        <field name="model">res.users</field>
+        <field name="priority">100</field>
+        <field name="groups_id" eval="[(4, ref('pbx_telephony.group_manager'))]" />
+        <field name="arch" type="xml">
+            <list create="0" delete="0" editable="bottom">
+                <field name="name" readonly="1" />
+                <field name="pbx_extension" string="PBX Extension" />
+                <field name="voip_username" string="Browser phone" readonly="1" />
+                <field name="pbx_team_id" readonly="1" optional="show" />
+                <field name="pbx_call_using" string="Call using" />
+                <field
+                    name="pbx_c2c_device_id"
+                    string="Click-to-call device"
+                    required="pbx_call_using == 'desk'"
+                    options="{'no_create': True}"
+                />
+                <field name="pbx_device_ids" widget="many2many_tags" string="Devices" readonly="1" optional="show" />
+                <field name="pbx_primary_device_id" string="Primary device" optional="show"
+                       options="{'no_create': True}" />
+                <field name="pbx_api_available" widget="boolean_toggle" string="Takes API calls" optional="show" />
+                <button
+                    name="action_pbx_create_standard_devices"
+                    type="object"
+                    string="Add standard devices"
+                    icon="fa-plus"
+                    invisible="not pbx_extension or pbx_device_ids"
+                />
+            </list>
+        </field>
+    </record>
+    <record id="view_users_pbx_phones_search" model="ir.ui.view">
+        <field name="name">res.users.search.pbx.phones</field>
+        <field name="model">res.users</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="pbx_extension" />
+                <field name="voip_username" />
+                <filter name="has_phone" string="Has a phone"
+                        domain="['|', ('pbx_extension', '!=', False), ('voip_username', '!=', False)]" />
+                <filter name="desk" string="Calls using desk phone"
+                        domain="[('pbx_call_using', '=', 'desk')]" />
+            </search>
+        </field>
+    </record>
+    <record id="action_users_pbx_phones" model="ir.actions.act_window">
+        <field name="name">Users &amp; Phones</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('share', '=', False)]</field>
+        <field name="context">{'search_default_has_phone': 1}</field>
+        <field
+            name="view_ids"
+            eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_users_pbx_phones_list')}), (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_users_form')})]"
+        />
+        <field name="search_view_id" ref="view_users_pbx_phones_search" />
+    </record>
+</odoo>

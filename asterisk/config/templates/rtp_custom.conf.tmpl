@@ -1,0 +1,8 @@
+; RTP and ICE for WebRTC clients behind NAT. RTP range must match the firewall (PBX_RTP_START/END).
+[general]
+rtpstart=${PBX_RTP_START}
+rtpend=${PBX_RTP_END}
+strictrtp=yes
+icesupport=yes
+; The PBX LAN address is advertised to LAN browsers, the public address to the rest.
+ice_host_candidates=${PBX_LAN_IP} => ${PBX_PUBLIC_IP}

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.WaitingCall">
+        <div
+            t-if="voip.waitingCall"
+            class="o_pbx_waiting_call position-fixed shadow rounded-3 bg-white border p-3"
+            role="alertdialog"
+            aria-live="assertive"
+        >
+            <div class="d-flex align-items-center mb-2">
+                <i class="fa fa-phone fa-lg text-success me-2 o_pbx_waiting_icon" />
+                <div class="flex-grow-1">
+                    <div class="small text-muted">Call waiting</div>
+                    <div class="fw-bold" t-esc="voip.waitingCall.name or voip.waitingCall.number" />
+                    <div class="small" t-if="voip.waitingCall.name" t-esc="voip.waitingCall.number" />
+                </div>
+                <span class="badge text-bg-light" title="Declined automatically after this"><t t-esc="secondsLeft" /> s</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-danger flex-fill o_pbx_waiting_decline" t-on-click="onDecline">
+                    <i class="fa fa-times me-1" />Decline
+                </button>
+                <button
+                    class="btn btn-sm btn-success flex-fill o_pbx_waiting_answer"
+                    t-att-disabled="state.busy"
+                    t-on-click="onAnswer"
+                >
+                    <i class="fa fa-phone me-1" />End current &amp; answer
+                </button>
+            </div>
+        </div>
+    </t>
+</templates>

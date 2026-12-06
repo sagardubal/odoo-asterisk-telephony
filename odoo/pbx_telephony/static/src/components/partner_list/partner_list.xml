@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2025 Dixmit
+     Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.PartnerList">
+        <!-- Local change: colleagues, shared desks, teams and rooms (click = call) -->
+        <div class="o_pbx_directory" t-if="directory.length">
+            <div class="o_pbx_section small text-muted fw-bold px-3 pt-2">Colleagues &amp; extensions</div>
+            <t t-foreach="directory" t-as="row" t-key="row.number">
+                <div
+                    class="o_pbx_directory_item d-flex align-items-center px-3 py-2 cursor-pointer"
+                    t-att-data-number="row.number"
+                    t-att-title="'Call ' + row.number"
+                    t-on-click="() => this.onCallExtension(row)"
+                >
+                    <i t-attf-class="fa fa-circle small me-2 #{statusClass(row)}" />
+                    <div class="d-flex flex-column flex-grow-1 overflow-hidden">
+                        <span class="fw-bold text-truncate" t-esc="row.name" />
+                        <span class="small text-muted text-truncate">
+                            <t t-esc="row.label" /> <t t-esc="row.number" />
+                            <t t-if="row.people"> · <t t-esc="row.people" /></t>
+                        </span>
+                    </div>
+                    <i class="fa fa-phone text-success ms-2" />
+                </div>
+            </t>
+        </div>
+        <div class="o_pbx_section small text-muted fw-bold px-3 pt-2"
+             t-if="directory.length and props.records.length">Customers</div>
+        <t t-foreach="props.records" t-as="partner" t-key="partner.id">
+            <div
+                class="o_voip_partner_item d-flex cursor-pointer p-3"
+                t-on-click="() => this.onClick(partner)"
+            >
+                <img class="image_40" t-att-src="voip.imagePartner(partner.id)" />
+                <span class="fw-bolder" t-esc="partner.displayName" />
+            </div>
+        </t>
+    </t>
+</templates>

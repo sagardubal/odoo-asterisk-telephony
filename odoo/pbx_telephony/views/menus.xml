@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2025 Dixmit
+     Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- voip_oca: Settings > Technical > Discuss > Voip/Calls (kept) -->
+    <menuitem
+        name="Voip/Calls"
+        id="voip_call_menu_action"
+        parent="mail.mail_menu_technical"
+        action="pbx_telephony.voip_call_act_window_list"
+    />
+
+    <!-- the Telephony menus are four dropdowns (Calls, People &
+         Phones, Routing, System) instead of one long flat list.
+         only in the top-level Telephony app.
+         The second copy under Settings > Telephony opened the same actions,
+         so Odoo jumped into the Settings app when a screen was opened; it is
+         removed (the upgrade deletes those menus).
+         Agents (Telephony User) see Calls > Call Analysis and Missed & Not
+         Called Back and Routing > Customer Ownership, filtered to their own
+         records by the record rules; a dropdown without a visible entry is
+         hidden. The menu xml ids are those of 18.0.3, with a new parent. -->
+
+    <!-- Top-level Telephony app -->
+    <menuitem
+        id="menu_pbx_telephony_app"
+        name="Telephony"
+        web_icon="pbx_telephony,static/description/icon.png"
+        sequence="60"
+        groups="pbx_telephony.group_user"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_sec_calls"
+        name="Calls"
+        parent="menu_pbx_telephony_app"
+        sequence="10"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_sec_people"
+        name="People &amp; Phones"
+        parent="menu_pbx_telephony_app"
+        sequence="20"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_sec_routing"
+        name="Routing"
+        parent="menu_pbx_telephony_app"
+        sequence="30"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_sec_system"
+        name="System"
+        parent="menu_pbx_telephony_app"
+        sequence="40"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_dashboard"
+        name="Dashboard"
+        parent="menu_pbx_telephony_app_sec_calls"
+        action="action_pbx_telephony_dashboard"
+        sequence="1"
+        groups="pbx_telephony.group_dashboard"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_telecallers"
+        name="Telecallers"
+        parent="menu_pbx_telephony_app_sec_calls"
+        action="action_pbx_telecaller_dashboard"
+        sequence="1"
+        groups="pbx_telephony.group_dashboard"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_timeline"
+        name="Call Timeline"
+        parent="menu_pbx_telephony_app_sec_calls"
+        action="action_pbx_call_timeline"
+        sequence="1"
+        groups="pbx_telephony.group_dashboard"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_report"
+        name="Call Analysis"
+        parent="menu_pbx_telephony_app_sec_calls"
+        action="voip_call_pbx_action_report"
+        sequence="2"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_missed"
+        name="Missed &amp; Not Called Back"
+        parent="menu_pbx_telephony_app_sec_calls"
+        action="voip_call_pbx_action_missed"
+        sequence="3"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_calls"
+        name="Softphone Call Log"
+        parent="menu_pbx_telephony_app_sec_calls"
+        action="voip_call_act_window_list"
+        sequence="4"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_persons"
+        name="Phone Users"
+        parent="menu_pbx_telephony_app_sec_people"
+        action="pbx_person_action"
+        sequence="1"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_phone_board"
+        name="Phone Board"
+        parent="menu_pbx_telephony_app_sec_people"
+        action="action_pbx_phone_board"
+        sequence="2"
+        groups="pbx_telephony.group_dashboard"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_ports"
+        name="Analog Ports"
+        parent="menu_pbx_telephony_app_sec_people"
+        action="pbx_gateway_port_action"
+        sequence="2"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_directory"
+        name="Number Directory (PDF)"
+        parent="menu_pbx_telephony_app_sec_people"
+        action="pbx_directory_wizard_action"
+        sequence="3"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_ext_categories"
+        name="Categories"
+        parent="menu_pbx_telephony_app_sec_people"
+        action="pbx_extension_category_action"
+        sequence="3"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_trunks"
+        name="SIP Trunks"
+        parent="menu_pbx_telephony_app_sec_routing"
+        action="pbx_telephony_trunk_action"
+        sequence="2"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_dids"
+        name="DIDs"
+        parent="menu_pbx_telephony_app_sec_routing"
+        action="pbx_telephony_did_action"
+        sequence="1"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_teams"
+        name="Teams"
+        parent="menu_pbx_telephony_app_sec_routing"
+        action="sales_team.crm_team_action_config"
+        sequence="2"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_affinity"
+        name="Customer Ownership"
+        parent="menu_pbx_telephony_app_sec_routing"
+        action="pbx_telephony_affinity_action"
+        sequence="3"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_forwarding"
+        name="Call Forwarding"
+        parent="menu_pbx_telephony_app_sec_routing"
+        action="action_users_pbx_forwarding"
+        sequence="4"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_reassign"
+        name="Reassign Portfolio"
+        parent="menu_pbx_telephony_app_sec_routing"
+        action="pbx_telephony_reassign_wizard_action"
+        sequence="5"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_log"
+        name="Caller-ID Log"
+        parent="menu_pbx_telephony_app_sec_routing"
+        action="pbx_telephony_did_log_action"
+        sequence="6"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_extensions"
+        name="Extensions (advanced)"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_extension_action"
+        sequence="1"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_gateways"
+        name="Analog Gateways"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_gateway_action"
+        sequence="1"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_users"
+        name="Users &amp; Phones (advanced)"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="action_users_pbx_phones"
+        sequence="2"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_devices"
+        name="Phone Devices (advanced)"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_device_action"
+        sequence="3"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_alerts"
+        name="Health Alerts"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_alert_action"
+        sequence="10"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_login_failures"
+        name="Failed Logins"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_login_failure_action"
+        sequence="31"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_audit"
+        name="Change Log"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_audit_action"
+        sequence="11"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_tokens"
+        name="Linphone Setup Links"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_provision_token_action"
+        sequence="12"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_provision_log"
+        name="Linphone Setup Fetches"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_provision_log_action"
+        sequence="13"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_api_keys"
+        name="API Keys"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_api_key_action"
+        sequence="20"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_chat_groups"
+        name="Chat Groups (7xx)"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_chat_group_action"
+        sequence="21"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_conferences"
+        name="Conference Rooms"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_conference_action"
+        sequence="22"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_sip_messages"
+        name="SIP Messages"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_sip_message_action"
+        sequence="23"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_pbx"
+        name="PBX Servers"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="voip_pbx_act_window"
+        sequence="30"
+        groups="pbx_telephony.group_manager"
+    />
+    <menuitem
+        id="menu_pbx_telephony_app_settings"
+        name="Settings"
+        parent="menu_pbx_telephony_app_sec_system"
+        action="pbx_telephony_settings_action"
+        sequence="40"
+        groups="base.group_system"
+    />
+</odoo>

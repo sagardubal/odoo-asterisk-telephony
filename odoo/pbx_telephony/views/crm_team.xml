@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="crm_team_view_form" model="ir.ui.view">
+        <field name="name">crm.team.form.pbx.telephony</field>
+        <field name="model">crm.team</field>
+        <field name="inherit_id" ref="sales_team.crm_team_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+                    name="action_pbx_view_dids"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="fa-phone"
+                    groups="pbx_telephony.group_manager"
+                >
+                    <field name="pbx_did_count" widget="statinfo" string="DIDs" />
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page name="pbx_telephony" string="Telephony">
+                    <group>
+                        <group>
+                            <field name="pbx_team_kind" />
+                            <field name="pbx_priority" />
+                            <field name="pbx_membership_precedence" />
+                            <field name="pbx_queue_extension" />
+                        </group>
+                        <group>
+                            <field name="pbx_rr_last_user_id" />
+                        </group>
+                    </group>
+                    <field name="pbx_did_ids" readonly="1">
+                        <list>
+                            <field name="number" />
+                            <field name="name" />
+                            <field name="mode" />
+                            <field name="user_id" />
+                            <field name="state" />
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_team_view_tree" model="ir.ui.view">
+        <field name="name">crm.team.list.pbx.telephony</field>
+        <field name="model">crm.team</field>
+        <field name="inherit_id" ref="sales_team.crm_team_view_tree" />
+        <field name="arch" type="xml">
+            <field name="user_id" position="after">
+                <field name="pbx_team_kind" optional="show" />
+                <field name="pbx_priority" optional="show" />
+                <field name="pbx_membership_precedence" optional="show" />
+                <field name="pbx_queue_extension" optional="show" />
+            </field>
+        </field>
+    </record>
+</odoo>

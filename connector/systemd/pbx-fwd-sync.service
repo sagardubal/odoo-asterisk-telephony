@@ -1,0 +1,20 @@
+[Unit]
+Description=PBX per-number forwarding and caller tunes from Odoo
+After=asterisk.service pbx-connector.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/pbx-connector/bin/pbx-fwd-sync
+TimeoutStartSec=300
+
+# --- hardening ---
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/spool/pbx-connector /var/lib/asterisk/moh /etc/asterisk /var/run/asterisk

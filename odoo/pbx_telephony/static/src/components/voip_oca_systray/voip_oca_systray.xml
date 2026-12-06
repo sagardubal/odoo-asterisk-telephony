@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2025 Dixmit
+     Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.VoipOCASystray">
+        <div class="o_pbx_voip_systray position-relative">
+            <button
+                t-attf-class="o_nav_entry o_voip_#{ voip_oca.status }"
+                title="Softphone"
+                t-on-click="onClick"
+                t-if="voip_oca.pbx_id"
+            >
+                <i class="oi oi-large oi-voip" />
+            </button>
+            <span
+                t-if="voip_oca.pbx_id and state.missed"
+                class="o_pbx_missed_badge badge rounded-pill text-bg-danger cursor-pointer"
+                title="Missed calls not called back"
+                t-esc="state.missed"
+                t-on-click.stop="onClickMissed"
+            />
+        </div>
+    </t>
+</templates>

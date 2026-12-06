@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.pbx.telephony</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app
+                    data-string="Telephony"
+                    string="Telephony"
+                    name="pbx_telephony"
+                    groups="pbx_telephony.group_manager"
+                >
+                    <block title="Sticky routing" name="pbx_telephony_routing">
+                        <setting
+                            string="Affinity window"
+                            help="A customer's call goes to the employee who last spoke to them within this many days."
+                        >
+                            <field name="pbx_telephony_window_days" />
+                        </setting>
+                        <setting
+                            string="Minimum talk time"
+                            help="Answered calls shorter than this (seconds) do not create or refresh ownership."
+                        >
+                            <field name="pbx_telephony_min_talk_seconds" />
+                        </setting>
+                        <setting
+                            string="Only answered calls set the owner"
+                            help="Off (default): the employee who called a customer owns them even when the customer did not pick up, and a missed call makes the person it was given to the owner, so the customer's next call rings that person. On: only answered calls longer than the minimum talk time count."
+                        >
+                            <field name="pbx_telephony_affinity_answered_only" />
+                        </setting>
+                        <setting
+                            string="Owner ring time"
+                            help="Seconds to ring the owner before forwarding to their mobile or the team queue."
+                        >
+                            <field name="pbx_telephony_ring_seconds" />
+                        </setting>
+                        <setting
+                            string="Primary device ring time"
+                            help="For users (and team members) with a primary device: seconds the primary rings alone (10 s is about 3 rings). Then only their other devices ring for the rest of the owner ring time (at least 15 s)."
+                        >
+                            <field name="pbx_telephony_primary_ring_seconds" />
+                        </setting>
+                        <setting
+                            string="Default queue"
+                            help="Extension used when nothing else matches, and on any routing error."
+                        >
+                            <field name="pbx_telephony_default_queue" />
+                        </setting>
+                    </block>
+                    <block title="Reporting" name="pbx_telephony_reporting">
+                        <setting
+                            string="Call-back window"
+                            help="A missed inbound call counts as called back if we called that number (or answered it) within this many hours."
+                        >
+                            <field name="pbx_telephony_callback_hours" />
+                        </setting>
+                        <setting
+                            string="Business hours"
+                            help="Used to flag after-hours calls."
+                        >
+                            <field name="pbx_telephony_business_calendar_id" />
+                        </setting>
+                    </block>
+                    <block title="Devices &amp; click-to-call" name="pbx_telephony_devices" groups="base.group_system">
+                        <setting
+                            string="Dial strings"
+                            help="How a device is dialled for incoming calls. {ext} = device number. Per device overrides are possible."
+                        >
+                            <div class="row">
+                                <label for="pbx_telephony_dial_pjsip" string="Extensions" class="col-4" />
+                                <field name="pbx_telephony_dial_pjsip" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_dial_analog" string="Analog gateway" class="col-4" />
+                                <field name="pbx_telephony_dial_analog" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_c2c_dial_prefix" string="Click-to-call prefix" class="col-4" />
+                                <field name="pbx_telephony_c2c_dial_prefix" class="col-8" />
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="SIP text messages" name="pbx_telephony_messaging">
+                        <setting
+                            string="Offline delivery"
+                            help="Messages for a phone that is offline are retried when it registers again, until they expire."
+                        >
+                            <field name="pbx_telephony_sip_message_expiry_hours" />
+                        </setting>
+                    </block>
+                    <block title="PBX connector (recordings)" name="pbx_telephony_connector" groups="base.group_system">
+                        <setting
+                            string="Connector"
+                            help="Recordings stay on FreePBX; Odoo streams them through a short-lived signed URL. Two secrets, both must equal the connector ini: the signing secret = [recordings] secret, the connector token = [recordings] admin_token."
+                        >
+                            <div class="row">
+                                <label for="pbx_telephony_connector_url" string="URL" class="col-4" />
+                                <field name="pbx_telephony_connector_url" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_recording_secret" string="Signing secret" class="col-4" />
+                                <field name="pbx_telephony_recording_secret" password="True" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_connector_token" string="Connector token" class="col-4" />
+                                <field name="pbx_telephony_connector_token" password="True" class="col-8" />
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Call analysis" name="pbx_telephony_analysis" groups="base.group_system">
+                        <setting
+                            string="Analysis API"
+                            help="'Send for analysis' on a call posts its details and a one-off recording link (48 h) to this endpoint with the key as a Bearer token. The result comes back in the answer or later on the callback link, and is posted on the lead / applicant."
+                        >
+                            <div class="row">
+                                <label for="pbx_telephony_analysis_url" string="Endpoint URL" class="col-4" />
+                                <field name="pbx_telephony_analysis_url" class="col-8" placeholder="https://..." />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_analysis_api_key" string="API key" class="col-4" />
+                                <field name="pbx_telephony_analysis_api_key" password="True" class="col-8" />
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="After hours" name="pbx_telephony_after_hours" groups="base.group_system">
+                        <setting help="Outside business hours, an unknown caller on a shared (general) number hears this message and can leave a voicemail. Known callers still ring their owner. The PBX voices it (text to speech on the PBX).">
+                            <field name="pbx_telephony_after_hours_enabled" />
+                            <div class="mt-2">
+                                <field name="pbx_telephony_after_hours_text" placeholder="Message" />
+                            </div>
+                            <div class="mt-1 text-muted small" invisible="not pbx_telephony_after_hours_sound">
+                                Voice file: <field name="pbx_telephony_after_hours_sound" class="d-inline" />
+                            </div>
+                            <button name="action_pbx_render_after_hours" type="object" string="Make the voice file"
+                                    icon="fa-volume-up" class="btn-link" />
+                        </setting>
+                    </block>
+                    <block title="Plivo DID sync (optional)" name="pbx_telephony_plivo" groups="base.group_system">
+                        <setting
+                            string="Plivo API credentials"
+                            help="Optional. Only for 'Sync DIDs from Plivo' (DID list button / daily job, inactive by default). Not needed for any other function."
+                        >
+                            <div class="row">
+                                <label for="pbx_telephony_plivo_auth_id" string="Auth ID" class="col-4" />
+                                <field name="pbx_telephony_plivo_auth_id" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_plivo_auth_token" string="Auth Token" class="col-4" />
+                                <field name="pbx_telephony_plivo_auth_token" password="True" class="col-8" />
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Linphone setup (QR)" name="pbx_telephony_provision">
+                        <setting
+                            string="SIP account"
+                            help="What Linphone registers to: name, port and transport of FreePBX as seen from phones (LAN and internet)."
+                        >
+                            <div class="row">
+                                <label for="pbx_telephony_provision_host" string="Server" class="col-4" />
+                                <field name="pbx_telephony_provision_host" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_provision_port" string="Port" class="col-4" />
+                                <field name="pbx_telephony_provision_port" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_provision_transport" string="Transport" class="col-4" />
+                                <field name="pbx_telephony_provision_transport" class="col-8" />
+                            </div>
+                        </setting>
+                        <setting
+                            string="Setup links"
+                            help="A link (QR code) works this many times until it expires. Phones must reach the address over https."
+                        >
+                            <div class="row">
+                                <label for="pbx_telephony_provision_base_url" string="Address" class="col-4" />
+                                <field name="pbx_telephony_provision_base_url" class="col-8"
+                                       placeholder="https://odoo.example.com" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_provision_days" string="Valid (days)" class="col-4" />
+                                <field name="pbx_telephony_provision_days" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_provision_max_downloads" string="Downloads" class="col-4" />
+                                <field name="pbx_telephony_provision_max_downloads" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_provision_rate_limit" string="Per IP / 10 min" class="col-4" />
+                                <field name="pbx_telephony_provision_rate_limit" class="col-8" />
+                            </div>
+                        </setting>
+                        <setting
+                            string="Company phone book (LDAP)"
+                            help="Linphone searches colleagues in the FreePBX directory with the read-only login."
+                        >
+                            <div class="row">
+                                <label for="pbx_telephony_ldap_server" string="Server" class="col-4" />
+                                <field name="pbx_telephony_ldap_server" class="col-8" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_ldap_reader_password" string="Reader password" class="col-4" />
+                                <field name="pbx_telephony_ldap_reader_password" password="True" class="col-8" />
+                            </div>
+                            <button name="action_pbx_fetch_ldap_password" type="object"
+                                    string="Fetch from PBX" class="btn-link" icon="oi-arrow-right" />
+                        </setting>
+                    </block>
+                    <block title="Health alerts" name="pbx_telephony_alerts">
+                        <setting
+                            string="Health alerts"
+                            help="Every 5 minutes: connector, trunks, GSM link, disk, failed logins. Telephony managers get one To-Do per problem until it clears."
+                        >
+                            <field name="pbx_telephony_alerts_off" />
+                            <div class="row mt-2">
+                                <label for="pbx_telephony_alert_trunk_minutes" string="Trunk / GSM down (min)" class="col-6" />
+                                <field name="pbx_telephony_alert_trunk_minutes" class="col-6" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_alert_connector_minutes" string="Connector unreachable (min)" class="col-6" />
+                                <field name="pbx_telephony_alert_connector_minutes" class="col-6" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_alert_disk_pct" string="Disk free below (%)" class="col-6" />
+                                <field name="pbx_telephony_alert_disk_pct" class="col-6" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_alert_disk_gb" string="Disk free below (GB)" class="col-6" />
+                                <field name="pbx_telephony_alert_disk_gb" class="col-6" />
+                            </div>
+                            <div class="row">
+                                <label for="pbx_telephony_alert_failed_logins" string="Failed logins / 15 min above" class="col-6" />
+                                <field name="pbx_telephony_alert_failed_logins" class="col-6" />
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="FreePBX access" name="pbx_telephony_pbx">
+                        <setting
+                            string="PBX IP allow-list"
+                            help="Optional. Exact IPs or CIDR ranges, comma separated. The shared token (system parameter pbx_telephony.route_token) is always required."
+                        >
+                            <field name="pbx_telephony_allowed_ips" />
+                        </setting>
+                        <setting
+                            string="Routing token"
+                            help="Regenerating breaks FreePBX until its copy is updated."
+                        >
+                            <button
+                                name="action_pbx_regenerate_token"
+                                type="object"
+                                string="Regenerate token"
+                                class="btn-link"
+                                icon="oi-arrow-right"
+                                confirm="FreePBX will be rejected until you paste the new token there. Continue?"
+                            />
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'pbx_telephony', 'bin_size': False}</field>
+    </record>
+</odoo>

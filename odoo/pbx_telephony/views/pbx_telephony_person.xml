@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- Phone Users: one row / one form per person -->
+    <record id="pbx_person_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.person.list</field>
+        <field name="model">pbx.telephony.person</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not active" decoration-danger="pbx_state == 'error'">
+                <!-- <header>
+                    <button name="action_pbx_rebuild" type="object" string="Build from extensions"
+                            display="always" icon="fa-magic"
+                            help="Creates the Phone Users that are still missing from the extensions, users and devices (as the upgrade did). Never changes ringing." />
+                    <button name="action_pbx_push" type="object" string="Push to FreePBX" icon="fa-upload" />
+                </header> -->
+                <field name="name" />
+                <field name="user_id" optional="hide" widget="many2one_avatar_user" />
+                <field name="department_id" optional="show" />
+                <field name="category_id" optional="hide" />
+                <field name="analog_number" string="Analog" />
+                <field name="fxs_port_id" string="Port" optional="hide" />
+                <field name="voip_number" string="VoIP" />
+                <field name="linphone_display" string="Linphone" />
+                <field name="odoo_number" string="Odoo phone" optional="hide" />
+                <field name="status_html" string="Status" />
+                <field name="ring_mode" string="Calls ring" optional="show"
+                       decoration-warning="ring_mode != 'office'" />
+                <field name="private_recordings" string="Private recordings" widget="boolean_toggle"
+                       optional="show" />
+                <field name="pbx_state" widget="badge" optional="show"
+                       decoration-success="pbx_state == 'synced'"
+                       decoration-warning="pbx_state in ('pending', 'draft')"
+                       decoration-danger="pbx_state == 'error'" />
+                <field name="active" column_invisible="1" />
+            </list>
+        </field>
+    </record>
+
+    <!-- card view -->
+    <record id="pbx_person_view_kanban" model="ir.ui.view">
+        <field name="name">pbx.telephony.person.kanban</field>
+        <field name="model">pbx.telephony.person</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="department_id" class="o_pbx_person_kanban" sample="1">
+                <field name="active" />
+                <field name="pbx_state" />
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside class="me-2" t-if="record.user_id.raw_value">
+                            <field name="user_id" widget="many2one_avatar_user" readonly="1" />
+                        </aside>
+                        <main>
+                            <field name="name" class="fw-bold fs-5" />
+                            <field name="department_id" class="text-muted small" />
+                            <div class="d-flex flex-wrap gap-2 mt-1 small">
+                                <span t-if="record.voip_number.raw_value" title="VoIP desk">
+                                    <i class="fa fa-phone me-1" /><field name="voip_number" />
+                                </span>
+                                <span t-if="record.analog_number.raw_value" title="Analog">
+                                    <i class="fa fa-fax me-1" /><field name="analog_number" />
+                                </span>
+                                <span t-if="record.linphone_display.raw_value" title="Linphone">
+                                    <i class="fa fa-mobile me-1" /><field name="linphone_display" />
+                                </span>
+                                <span t-if="record.odoo_number.raw_value" title="Odoo phone">
+                                    <i class="fa fa-globe me-1" /><field name="odoo_number" />
+                                </span>
+                            </div>
+                            <footer class="mt-1">
+                                <field name="pbx_state" widget="badge"
+                                       decoration-success="pbx_state == 'synced'"
+                                       decoration-warning="pbx_state in ('pending', 'draft')"
+                                       decoration-danger="pbx_state == 'error'" />
+                                <span t-if="record.private_recordings.raw_value" class="badge text-bg-light ms-auto"
+                                      title="Private recordings"><i class="fa fa-lock" /></span>
+                                <field name="private_recordings" invisible="1" />
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="pbx_person_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.person.form</field>
+        <field name="model">pbx.telephony.person</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_pbx_push" type="object" string="Push to FreePBX"
+                            class="btn-primary" invisible="pbx_state not in ('draft', 'pending', 'error')" />
+                    <button name="action_pbx_linphone_setup" type="object" string="Linphone QR"
+                            icon="fa-qrcode" invisible="not linphone_ext_id" />
+                    <button name="action_pbx_leaver" type="object" string="Leaver"
+                            icon="fa-sign-out" invisible="not id or not active" />
+                    <field name="pbx_state" widget="badge" invisible="pbx_state == 'none'"
+                           decoration-success="pbx_state == 'synced'"
+                           decoration-warning="pbx_state in ('pending', 'draft')"
+                           decoration-danger="pbx_state == 'error'" />
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active" />
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Name" readonly="user_id" />
+                        </h1>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="pbx_state != 'error'">
+                        FreePBX: <field name="pbx_error" class="d-inline" />
+                        (fix it, then Push to FreePBX).
+                    </div>
+                    <group>
+                        <group string="Person">
+                            <field name="user_id" options="{'no_create': True}" />
+                            <field name="email" widget="email" invisible="user_id" />
+                            <field name="mobile" widget="phone" invisible="user_id" />
+                            <field name="department_id" options="{'no_create': True}"
+                                   readonly="user_id and department_id" />
+                            <field name="category_id" options="{'no_create': True}" />
+                            <field name="ring_mode" />
+                            <field name="private_recordings" widget="boolean_toggle" />
+                            <field name="active" invisible="1" />
+                        </group>
+                        <group string="Calls" invisible="not user_id">
+                            <field name="primary_slot" />
+                            <field name="call_using" widget="radio" />
+                            <field name="c2c_slot" required="call_using == 'desk'" />
+                        </group>
+                    </group>
+                    <group>
+                        <group string="VoIP phone (desk / IP phone)" name="voip">
+                            <field name="voip_number" placeholder="e.g. 139" />
+                            <field name="ring_voip" string="Ring on incoming" widget="boolean_toggle"
+                                   invisible="not voip_number or not user_id" />
+                            <field name="voip_status" string="Status" widget="badge" invisible="not voip_number"
+                                   decoration-success="voip_status == 'online'"
+                                   decoration-danger="voip_status == 'offline'" />
+                            <field name="voip_shared_with" invisible="not voip_shared_with" />
+                            <field name="voip_ext_id" invisible="not voip_ext_id" />
+                            <div colspan="2" invisible="not voip_ext_id">
+                                <button name="action_pbx_show_password" type="object" string="Show password"
+                                        icon="fa-eye" class="btn-link" context="{'pbx_slot': 'voip'}" />
+                                <button name="action_pbx_reset_password" type="object" string="Reset password"
+                                        icon="fa-key" class="btn-link" context="{'pbx_slot': 'voip'}"
+                                        invisible="voip_shared_with"
+                                        confirm="A new password is set on FreePBX at once; phones using the old one stop working until they get the new one. Continue?" />
+                            </div>
+                        </group>
+                        <group string="Linphone" name="linphone">
+                            <field name="linphone_same_as_voip" widget="boolean_toggle"
+                                   string="Same number as the VoIP phone" />
+                            <field name="linphone_number" placeholder="its own extension"
+                                   invisible="linphone_same_as_voip" />
+                            <field name="ring_linphone" string="Ring on incoming" widget="boolean_toggle"
+                                   invisible="linphone_same_as_voip or not linphone_number or not user_id" />
+                            <field name="linphone_status" string="Status" widget="badge"
+                                   invisible="linphone_status == 'none'"
+                                   decoration-success="linphone_status == 'online'"
+                                   decoration-danger="linphone_status == 'offline'" />
+                            <field name="linphone_ext_id" invisible="not linphone_ext_id" />
+                            <div colspan="2" invisible="not linphone_ext_id">
+                                <button name="action_pbx_linphone_setup" type="object" string="Linphone QR"
+                                        icon="fa-qrcode" class="btn-link" />
+                                <button name="action_pbx_show_password" type="object" string="Show password"
+                                        icon="fa-eye" class="btn-link" context="{'pbx_slot': 'linphone'}"
+                                        invisible="linphone_same_as_voip" />
+                                <button name="action_pbx_reset_password" type="object" string="Reset password"
+                                        icon="fa-key" class="btn-link" context="{'pbx_slot': 'linphone'}"
+                                        invisible="linphone_same_as_voip"
+                                        confirm="A new password is set on FreePBX at once. Continue?" />
+                            </div>
+                        </group>
+                        <group string="Odoo phone (browser)" name="odoo">
+                            <field name="odoo_number" placeholder="e.g. 99139" readonly="not user_id" />
+                            <div colspan="2" class="text-muted small" invisible="user_id">
+                                Only Odoo users have an Odoo phone.
+                            </div>
+                            <field name="ring_odoo" string="Ring on incoming" widget="boolean_toggle"
+                                   invisible="not odoo_number" />
+                            <field name="odoo_status" string="Status" widget="badge" invisible="not odoo_number"
+                                   decoration-success="odoo_status == 'online'"
+                                   decoration-danger="odoo_status == 'offline'" />
+                            <field name="odoo_ext_id" invisible="not odoo_ext_id" />
+                            <div colspan="2" invisible="not odoo_ext_id">
+                                <button name="action_pbx_show_password" type="object" string="Show password"
+                                        icon="fa-eye" class="btn-link" context="{'pbx_slot': 'odoo'}" />
+                                <button name="action_pbx_reset_password" type="object" string="Reset password"
+                                        icon="fa-key" class="btn-link" context="{'pbx_slot': 'odoo'}"
+                                        confirm="A new password is set on FreePBX and in the user's Odoo phone (they press Ctrl+Shift+R once). Continue?" />
+                            </div>
+                        </group>
+                        <group string="Analog phone" name="analog">
+                            <field name="analog_type" widget="radio" />
+                            <field name="analog_number" placeholder="e.g. 339" />
+                            <field name="fxs_port_id" invisible="analog_type != 'fxs'"
+                                   options="{'no_create': True}"
+                                   domain="['|', ('person_id', '=', False), ('person_id', '=', id)]" />
+                            <field name="fxs_port_state" invisible="not fxs_port_id" widget="badge"
+                                   decoration-success="fxs_port_state == 'ok'"
+                                   decoration-danger="fxs_port_state == 'error'" />
+                            <field name="fxs_port_error" invisible="fxs_port_state != 'error'"
+                                   class="text-danger" />
+                            <field name="ring_analog" string="Ring on incoming" widget="boolean_toggle"
+                                   invisible="not analog_number or not user_id" />
+                            <field name="analog_status" string="Status" widget="badge"
+                                   invisible="not analog_number or analog_type == 'matrix'"
+                                   decoration-success="analog_status == 'online'"
+                                   decoration-danger="analog_status == 'offline'" />
+                            <field name="analog_shared_with" invisible="not analog_shared_with" />
+                            <field name="analog_ext_id" invisible="not analog_ext_id" />
+                            <div colspan="2" invisible="not analog_ext_id or analog_type == 'matrix'">
+                                <button name="action_pbx_show_password" type="object" string="Show password"
+                                        icon="fa-eye" class="btn-link" context="{'pbx_slot': 'analog'}" />
+                                <button name="action_pbx_reset_password" type="object" string="Reset password"
+                                        icon="fa-key" class="btn-link" context="{'pbx_slot': 'analog'}"
+                                        invisible="analog_shared_with"
+                                        confirm="A new password is set on FreePBX at once (the FXS gateway port needs it too). Continue?" />
+                            </div>
+                        </group>
+                    </group>
+                    <div class="text-muted small" invisible="not user_id">
+                        Saving creates the missing extensions, pushes them to FreePBX and keeps this
+                        person's phone devices in line (one per ringing ID). Ring on incoming off
+                        for every phone = calls ring through FreePBX Follow Me, as before 18.0.4.
+                        A shared desk rings only for the people who switch it on.
+                    </div>
+                    <notebook>
+                        <page string="Numbers &amp; forwarding" name="numbers">
+                            <group>
+                                <group string="Call forwarding">
+                                    <field name="fwd_mobile" widget="boolean_toggle" />
+                                    <field name="fwd_mobile_line" widget="radio"
+                                           invisible="not fwd_mobile or not user_id" />
+                                    <field name="fwd_mobile_display" invisible="not fwd_mobile" />
+                                </group>
+                                <group string="Outgoing numbers" invisible="not user_id">
+                                    <field name="outgoing_did_ids" widget="many2many_tags"
+                                           options="{'no_create': True}" />
+                                    <field name="outgoing_default_did_id" options="{'no_create': True}" />
+                                </group>
+                            </group>
+                            <div class="text-muted small mb-2">
+                                Call forwarding active: if none of this person's phones can be
+                                reached, calls on the incoming numbers below go to the chosen
+                                mobile.
+                            </div>
+                            <separator string="Incoming numbers" />
+                            <field name="incoming_ring_ids">
+                                <list editable="bottom" default_order="priority, id">
+                                    <field name="did_id" options="{'no_create': True}" />
+                                    <field name="priority" string="Priority" />
+                                </list>
+                            </field>
+                            <div class="text-muted small mt-2">
+                                Priority 1 rings first. Priority 2 rings only if nobody on
+                                priority 1 answers, and so on up to 5. The same lines show on the
+                                number (Forwarding page). Changes reach the PBX within about a
+                                minute.
+                            </div>
+                        </page>
+                        <page string="Devices" name="devices" invisible="not user_id">
+                            <field name="device_ids" readonly="1" context="{'active_test': False}">
+                                <list decoration-muted="not active">
+                                    <field name="person_slot" />
+                                    <field name="kind" />
+                                    <field name="extension" />
+                                    <field name="ring_inbound" />
+                                    <field name="active" />
+                                </list>
+                            </field>
+                            <div class="text-muted small mt-2" invisible="not other_device_ids">
+                                Other devices of this user (not from the IDs above; kept as they are,
+                                edit them under System &gt; Phone Devices):
+                            </div>
+                            <field name="other_device_ids" readonly="1" invisible="not other_device_ids">
+                                <list>
+                                    <field name="kind" />
+                                    <field name="extension" />
+                                    <field name="ring_inbound" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Anything about this person's phones" />
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_person_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.person.search</field>
+        <field name="model">pbx.telephony.person</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Name or number"
+                       filter_domain="['|', '|', '|', '|', ('name', 'ilike', self), ('analog_number', 'ilike', self), ('voip_number', 'ilike', self), ('linphone_number', 'ilike', self), ('odoo_number', 'ilike', self)]" />
+                <field name="department_id" />
+                <field name="category_id" />
+                <field name="user_id" />
+                <filter name="odoo_users" string="Odoo users" domain="[('user_id', '!=', False)]" />
+                <filter name="no_login" string="Without Odoo login" domain="[('user_id', '=', False)]" />
+                <separator />
+                <filter name="no_department" string="No department" domain="[('department_id', '=', False)]" />
+                <filter name="no_category" string="No category" domain="[('category_id', '=', False)]" />
+                <separator />
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_department" string="Department" context="{'group_by': 'department_id'}" />
+                    <filter name="group_category" string="Category" context="{'group_by': 'category_id'}" />
+                    <filter name="group_analog_type" string="Analog type" context="{'group_by': 'analog_type'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="pbx_person_action" model="ir.actions.act_window">
+        <field name="name">Phone Users</field>
+        <field name="res_model">pbx.telephony.person</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="pbx_person_view_search" />
+        <field name="context">{'search_default_group_department': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Phone Users yet</p>
+            <p>
+                One row per person with their four phones: analog, VoIP (desk), Linphone and Odoo
+                phone. <b>New</b> gives someone phones (Odoo creates and pushes the extensions);
+                <b>Build from extensions</b> creates the Phone Users from what is already set up.
+            </p>
+        </field>
+    </record>
+</odoo>

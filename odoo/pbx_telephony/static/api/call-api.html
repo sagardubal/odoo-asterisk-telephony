@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Call API v1</title><style>
+:root{--ink:#1d2733;--mute:#5d6670;--line:#dfe3e8;--bg:#ffffff;--code:#f4f6f8;--accent:#b71c1c}
+@media (prefers-color-scheme:dark){:root{--ink:#e6e9ed;--mute:#9aa4ae;--line:#2c333b;--bg:#14181c;--code:#1e242b;--accent:#ef5350}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:2rem;border-bottom:3px solid var(--accent);padding-bottom:.3em}h2{margin-top:2.2em;border-bottom:1px solid var(--line);padding-bottom:.2em}h3{margin-top:1.8em}
+code{background:var(--code);padding:.1em .35em;border-radius:4px;font-size:.92em}pre{background:var(--code);padding:14px;border-radius:8px;overflow-x:auto}pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+a{color:var(--accent)}.note{color:var(--mute);font-size:.9em}
+</style></head>
+<body><main>
+<p class="note">Served by Odoo (module pbx_telephony). Base URL: <code>https://odoo.example.com/pbx_telephony/api/v1</code>. API keys: Odoo &rsaquo; Telephony &rsaquo; System &rsaquo; API Keys.</p>
+<h1 id="pbx-call-api-v1">Call API v1</h1>
+<p>For developers of client apps (a telecalling app, a CRM front end). The API lets the app start <strong>click-to-call</strong> calls: Odoo rings the agent's desk phone first and, when the agent picks up, dials the customer. The app can name the agent or let Odoo pick one by <strong>round robin</strong> within a team. It can read the call's status, list agents and caller-ID lines, download the recording, and receive a <strong>webhook</strong> when the call is over.</p>
+<p>There are no dialer campaigns and no automatic (AI) calling: every call rings a person first.</p>
+<ul>
+<li><strong>Base URL:</strong> <code>https://odoo.example.com/pbx_telephony/api/v1</code></li>
+<li><strong>Format:</strong> JSON in, JSON out (UTF-8). Recordings are <code>audio/wav</code>.</li>
+<li><strong>Times:</strong> ISO 8601 in India time, e.g. <code>2026-09-28T10:30:08+05:30</code>.</li>
+<li><strong>Phone numbers:</strong> returned in E.164 (<code>+919990012345</code>). Any Indian format is accepted.</li>
+<li>Module: <code>pbx_telephony</code> 18.0.2.2.0 or later.</li>
+</ul>
+<h2 id="authentication">Authentication</h2>
+<p>Every request carries the API key:</p>
+<pre><code>Authorization: Bearer pbx_live_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+</code></pre>
+<ul>
+<li>Keys are created by a Telephony manager in Odoo (Telephony → API Keys) and shown <strong>once</strong>. Odoo keeps only a hash, so a lost key cannot be recovered, only regenerated. Regenerating a key stops the old one at once.</li>
+<li>Each key belongs to one system (e.g. "Telecalling App") and may be limited to <strong>teams</strong> and to <strong>IP addresses</strong>.</li>
+<li>A key only sees the calls it placed itself.</li>
+<li>Keep the key on your server. Never put it in a mobile app, a browser or a git repository.</li>
+</ul>
+<p>Missing or wrong key → <code>401</code>. Right key from an address that is not allowed → <code>403</code>.</p>
+<h2 id="endpoints">Endpoints</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/calls</code></td>
+<td>Start a click-to-call call</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/calls/{call_id}</code></td>
+<td>One call</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/calls</code></td>
+<td>Calls placed with this key (<code>reference</code>, <code>since</code>, <code>limit</code>)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/calls/{call_id}/recording</code></td>
+<td>The call recording (audio/wav)</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/lines</code></td>
+<td>Caller-ID lines (DIDs) usable for outbound calls</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/agents</code></td>
+<td>Agents of the key's teams and whether they are free</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-calls">POST /calls</h3>
+<pre><code class="language-http">POST /pbx_telephony/api/v1/calls
+Authorization: Bearer pbx_live_...
+Content-Type: application/json
+
+{
+  &quot;agent&quot;: &quot;139&quot;,
+  &quot;team&quot;: null,
+  &quot;to&quot;: &quot;99900 12345&quot;,
+  &quot;line&quot;: null,
+  &quot;reference&quot;: &quot;LEAD-4711&quot;,
+  &quot;callback_url&quot;: &quot;https://app.example.com/pbx/webhook&quot;,
+  &quot;metadata&quot;: {&quot;lead_id&quot;: 4711, &quot;campaign&quot;: &quot;Diwali&quot;}
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>to</code></td>
+<td>yes</td>
+<td>Customer number. Indian numbers only (mobile or landline, any format). Internal extensions are refused.</td>
+</tr>
+<tr>
+<td><code>agent</code></td>
+<td>one of agent/team</td>
+<td>The agent's PBX extension (e.g. <code>"139"</code>) or Odoo login. The agent must have a click-to-call device and "Takes API calls" switched on.</td>
+</tr>
+<tr>
+<td><code>team</code></td>
+<td>one of agent/team</td>
+<td>Team id or exact name (case-insensitive). With no <code>agent</code>, Odoo picks the agent by round robin in this team. With an <code>agent</code>, the agent must be a member.</td>
+</tr>
+<tr>
+<td><code>line</code></td>
+<td>no</td>
+<td>Caller ID to show the customer: a line <code>id</code> from <code>/lines</code>, or its number. The agent must be allowed to use it. Empty = the agent's default caller ID.</td>
+</tr>
+<tr>
+<td><code>reference</code></td>
+<td>no</td>
+<td>Your id for the call, up to 64 characters. Returned everywhere and searchable.</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>no</td>
+<td>Any JSON object up to 2 KB. Stored and returned unchanged.</td>
+</tr>
+<tr>
+<td><code>callback_url</code></td>
+<td>no</td>
+<td>Where the webhook goes for this call. Default: the key's webhook URL. Must be <code>https</code>, or <code>http</code> to a 10.x / 192.168.x address.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Response <code>202 Accepted</code>:</strong> the agent's phone is ringing.</p>
+<pre><code class="language-json">{
+  &quot;call_id&quot;: 5123,
+  &quot;status&quot;: &quot;ringing_agent&quot;,
+  &quot;reference&quot;: &quot;LEAD-4711&quot;,
+  &quot;agent&quot;: {&quot;extension&quot;: &quot;139&quot;, &quot;name&quot;: &quot;Alice Example&quot;},
+  &quot;line&quot;: {&quot;id&quot;: 1, &quot;number&quot;: &quot;+919876520001&quot;, &quot;name&quot;: &quot;Sales line&quot;, &quot;line_type&quot;: &quot;plivo&quot;}
+}
+</code></pre>
+<p><code>line</code> is the caller ID the PBX will present (it can be <code>null</code> if the agent has no caller-ID pool; the PBX trunk's default number is then used).</p>
+<p>What happens next:
+1. The agent's desk (or analog) phone rings for up to 30 s.
+2. When the agent answers, the PBX dials the customer (up to 60 s), with the chosen caller ID. The call is recorded.
+3. About 2 minutes after hang-up the PBX call record reaches Odoo; the call becomes <code>completed</code> (or <code>no_answer</code> / <code>busy</code> / <code>failed</code>) and the webhook is sent.</p>
+<h3 id="get-callscall_id">GET /calls/{call_id}</h3>
+<pre><code class="language-json">{
+  &quot;call_id&quot;: 5123,
+  &quot;reference&quot;: &quot;LEAD-4711&quot;,
+  &quot;metadata&quot;: {&quot;lead_id&quot;: 4711, &quot;campaign&quot;: &quot;Diwali&quot;},
+  &quot;agent&quot;: {&quot;extension&quot;: &quot;139&quot;, &quot;name&quot;: &quot;Alice Example&quot;},
+  &quot;to&quot;: &quot;+919990012345&quot;,
+  &quot;line&quot;: {&quot;id&quot;: 1, &quot;number&quot;: &quot;+919876520001&quot;, &quot;name&quot;: &quot;Sales line&quot;, &quot;line_type&quot;: &quot;plivo&quot;},
+  &quot;status&quot;: &quot;completed&quot;,
+  &quot;reason&quot;: null,
+  &quot;started_at&quot;: &quot;2026-09-28T10:29:51+05:30&quot;,
+  &quot;answered_at&quot;: &quot;2026-09-28T10:30:08+05:30&quot;,
+  &quot;ended_at&quot;: &quot;2026-09-28T10:31:13+05:30&quot;,
+  &quot;duration&quot;: 65,
+  &quot;recording_available&quot;: true,
+  &quot;recording_url&quot;: &quot;https://odoo.example.com/pbx_telephony/api/v1/calls/5123/recording&quot;
+}
+</code></pre>
+<ul>
+<li><code>started_at</code>: when the API request was accepted.</li>
+<li><code>answered_at</code> / <code>ended_at</code>: from the PBX record, accurate to a few seconds. <code>null</code> until known.</li>
+<li><code>duration</code>: customer talk time in seconds (0 if not answered).</li>
+<li><code>recording_url</code> needs the same <code>Authorization</code> header.</li>
+<li>A call placed with another key, or from Odoo itself, returns <code>404</code>.</li>
+</ul>
+<h3 id="status-values">Status values</h3>
+<table>
+<thead>
+<tr>
+<th><code>status</code></th>
+<th>Meaning</th>
+<th>Final?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requested</code></td>
+<td>Reserved: logged but not yet handed to the PBX. POST only answers after the PBX accepted, so you normally never see it</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>ringing_agent</code></td>
+<td>The agent's phone is ringing</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>ringing_customer</code></td>
+<td>The agent answered; the customer is being dialled</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>answered</code></td>
+<td>The customer answered; they are talking</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>The call ended after the customer answered</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>no_answer</code></td>
+<td>The customer did not answer (or it went to voicemail)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>busy</code></td>
+<td>The customer's line was busy</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>The call could not be completed; see <code>reason</code></td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p><code>reason</code> explains a non-completed call: <code>agent_no_answer</code>, <code>agent_busy</code>, <code>agent_unreachable</code> (the agent's phone), <code>customer_no_answer</code>, <code>customer_busy</code>, <code>customer_failed</code>, <code>customer_chanunavail</code>, <code>customer_congestion</code> (the customer's side), or <code>pbx_error</code>. It is <code>null</code> otherwise.</p>
+<p>A call that ends at the agent's phone (<code>agent_*</code>) is final at once. A call that fails on the customer's side shows <code>no_answer</code> / <code>busy</code> straight away and is confirmed by the PBX record about 2 minutes later.</p>
+<h3 id="get-calls">GET /calls</h3>
+<p>Calls placed with this key, newest first.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reference</code></td>
+<td>Only calls with this reference</td>
+</tr>
+<tr>
+<td><code>since</code></td>
+<td>Only calls requested at or after this time: <code>2026-09-28</code> or <code>2026-09-28T10:00:00+05:30</code>. Without an offset, India time. URL-encode the <code>+</code> as <code>%2B</code>.</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>1–100, default 50</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-json">{&quot;calls&quot;: [{&quot;call_id&quot;: 5123, &quot;status&quot;: &quot;completed&quot;, &quot;...&quot;: &quot;...&quot;}], &quot;count&quot;: 1}
+</code></pre>
+<h3 id="get-callscall_idrecording">GET /calls/{call_id}/recording</h3>
+<p>Streams the recording (<code>audio/wav</code>). <code>Range</code> requests are supported, so audio players can seek. <code>404</code> with <code>{"error": "no_recording"}</code> if the call has none (not answered, or not recorded yet) <strong>or the recording is private</strong> (from 18.0.4.1.0 recordings are private by default; private ones are never available through the API, and the call JSON says <code>recording_available: false</code>). Recordings stay on the PBX for about 10 days; download them if you need them longer.</p>
+<pre><code class="language-bash">curl -H &quot;Authorization: Bearer $PBX_KEY&quot; -o call-5123.wav \
+  https://odoo.example.com/pbx_telephony/api/v1/calls/5123/recording
+</code></pre>
+<h3 id="get-lines">GET /lines</h3>
+<p>Caller-ID lines that can be used for outbound calls (active; flagged and retired numbers are left out). With a team-limited key, only lines of those teams or used by their members.</p>
+<pre><code class="language-json">{
+  &quot;lines&quot;: [
+    {&quot;id&quot;: 1, &quot;number&quot;: &quot;+919876520001&quot;, &quot;name&quot;: &quot;Sales line&quot;, &quot;line_type&quot;: &quot;plivo&quot;,
+     &quot;team&quot;: {&quot;id&quot;: 1, &quot;name&quot;: &quot;Sales&quot;}, &quot;agents&quot;: [&quot;119&quot;, &quot;139&quot;]}
+  ]
+}
+</code></pre>
+<p><code>agents</code> lists the extensions allowed to present that line. <code>line_type</code> is <code>plivo</code>, <code>gsm</code> or <code>other</code>.</p>
+<h3 id="get-agents">GET /agents</h3>
+<p>Members of the key's teams (all teams if the key has none). <code>?team=&lt;id or name&gt;</code> limits it to one team. An agent in two teams appears once per team.</p>
+<pre><code class="language-json">{
+  &quot;agents&quot;: [
+    {&quot;extension&quot;: &quot;139&quot;, &quot;name&quot;: &quot;Alice Example&quot;, &quot;login&quot;: &quot;alice@example.com&quot;,
+     &quot;team&quot;: {&quot;id&quot;: 1, &quot;name&quot;: &quot;Sales&quot;}, &quot;available&quot;: true, &quot;has_c2c_device&quot;: true}
+  ]
+}
+</code></pre>
+<ul>
+<li><code>available</code>: "Takes API calls" is on and the agent is not on a call right now.</li>
+<li><code>has_c2c_device</code>: the agent has a desk/analog phone chosen for click-to-call. Agents without one cannot receive API calls.</li>
+</ul>
+<h2 id="round-robin">Round robin</h2>
+<p>When <code>agent</code> is empty, Odoo picks the agent in <code>team</code>:</p>
+<ol>
+<li>The team's members are taken in a fixed order.</li>
+<li>Odoo starts <strong>after the agent who got the team's previous round-robin call</strong> and wraps around to the start.</li>
+<li>It takes the first member who:
+   - has "Takes API calls" on (a manager's switch in Odoo: Telephony → Users &amp; Phones, or the user's VOIP tab),
+   - has a click-to-call device and a PBX extension,
+   - is <strong>not on a call</strong> (no ringing or active call started in the last 30 minutes),
+   - may use the requested <code>line</code>, if one was given.</li>
+<li>If nobody qualifies: <code>409 {"error": "no_agent_available"}</code>. Try again later.</li>
+</ol>
+<p>Two requests arriving at the same moment never get the same agent: the team is locked while one agent is picked. Calls to a named <code>agent</code> do not move the round-robin pointer.</p>
+<h2 id="errors">Errors</h2>
+<p>Errors are JSON: <code>{"error": "&lt;code&gt;", "message": "&lt;text&gt;"}</code>.</p>
+<table>
+<thead>
+<tr>
+<th>HTTP</th>
+<th><code>error</code></th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>invalid_json</code></td>
+<td>The body is not a JSON object</td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>invalid_team</code></td>
+<td><code>team</code> is neither an id nor a name</td>
+</tr>
+<tr>
+<td>400</td>
+<td><code>invalid_since</code>, <code>invalid_limit</code></td>
+<td>Bad <code>GET /calls</code> parameters</td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>unauthorized</code></td>
+<td>Missing, wrong, regenerated or archived key</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>forbidden_ip</code></td>
+<td>The key does not allow your IP address</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>team_not_allowed</code></td>
+<td>The team is not one of the key's teams</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>agent_not_allowed</code></td>
+<td>The agent is not in any of the key's teams</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>not_found</code></td>
+<td>No such call for this key</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>no_recording</code></td>
+<td>The call has no recording</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>agent_not_found</code>, <code>team_not_found</code>, <code>line_not_found</code></td>
+<td>Unknown agent / team / line</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>no_agent_available</code></td>
+<td>Round robin found nobody free</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>agent_unavailable</code></td>
+<td>The named agent has "Takes API calls" off</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>invalid_number</code></td>
+<td><code>to</code> is not an Indian phone number, or is an internal extension</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>invalid_reference</code></td>
+<td>Longer than 64 characters</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>invalid_metadata</code></td>
+<td>Not a JSON object, or larger than 2 KB</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>invalid_callback_url</code></td>
+<td>Not https (or http to 10.x / 192.168.x)</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>team_required</code></td>
+<td>Neither <code>agent</code> nor <code>team</code> given</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>agent_not_in_team</code></td>
+<td>The named agent is not in the named team</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>agent_no_device</code></td>
+<td>The agent has no click-to-call device</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>line_not_usable</code></td>
+<td>The line is flagged or retired</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>line_not_allowed</code></td>
+<td>The agent may not use that line</td>
+</tr>
+<tr>
+<td>500</td>
+<td><code>server_error</code></td>
+<td>Something broke in Odoo; tell your administrator</td>
+</tr>
+<tr>
+<td>502</td>
+<td><code>pbx_unavailable</code>, <code>pbx_not_configured</code></td>
+<td>The phone system did not accept the call. Nothing was recorded; retry later.</td>
+</tr>
+</tbody>
+</table>
+<p>No rate limit is enforced, but please do not poll <code>GET /calls/{id}</code> more than once every few seconds; use the webhook.</p>
+<h2 id="webhook-callcompleted">Webhook: call.completed</h2>
+<p>When a call is over, Odoo POSTs the call JSON (exactly as <code>GET /calls/{id}</code>) plus <code>"event": "call.completed"</code> to the call's <code>callback_url</code>, or else the key's webhook URL. No URL, no webhook.</p>
+<pre><code class="language-http">POST /pbx/webhook
+Content-Type: application/json
+User-Agent: PBX-Telephony-Webhook/1
+X-PBX-Event: call.completed
+X-PBX-Signature: sha256=5f1c...e9
+X-PBX-Delivery: 5123-1
+
+{&quot;call_id&quot;:5123,&quot;reference&quot;:&quot;LEAD-4711&quot;,&quot;metadata&quot;:{&quot;lead_id&quot;:4711},&quot;status&quot;:&quot;completed&quot;, ..., &quot;event&quot;:&quot;call.completed&quot;}
+</code></pre>
+<ul>
+<li><strong>When:</strong> after the PBX call record arrives (about 2 minutes after hang-up), or at once if the agent's phone did not answer. If the PBX record never arrives for a failed call, the webhook is sent 10 minutes later with what is known.</li>
+<li><strong>Answer</strong> with any <code>2xx</code> within 5 seconds. Do the real work afterwards.</li>
+<li><strong>Retries:</strong> up to 5 attempts in total, about 1, 5, 15 and 60 minutes apart. Redirects are not followed.</li>
+<li><strong>Duplicates are possible</strong> (for example a retry after a timeout, or an update when a late PBX record arrives). Use <code>call_id</code> to de-duplicate; the latest delivery wins.</li>
+<li><strong>Always verify the signature</strong> before trusting the body: <code>X-PBX-Signature</code> is <code>sha256=</code> + the hex HMAC-SHA256 of the <strong>raw request body</strong> with your webhook secret (shown together with the API key). Compare in constant time.</li>
+</ul>
+<p><strong>Python (Flask):</strong></p>
+<pre><code class="language-python">import hashlib
+import hmac
+import os
+
+from flask import Flask, abort, request
+
+app = Flask(__name__)
+SECRET = os.environ[&quot;PBX_WEBHOOK_SECRET&quot;].encode()
+
+
+@app.post(&quot;/pbx/webhook&quot;)
+def pbx_webhook():
+    body = request.get_data()  # raw bytes, before any JSON parsing
+    expected = &quot;sha256=&quot; + hmac.new(SECRET, body, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, request.headers.get(&quot;X-PBX-Signature&quot;, &quot;&quot;)):
+        abort(401)
+    call = request.get_json()
+    # queue your own processing here, keyed on call[&quot;call_id&quot;]
+    return &quot;&quot;, 204
+</code></pre>
+<p><strong>JavaScript (Node.js / Express):</strong></p>
+<pre><code class="language-js">const crypto = require(&quot;crypto&quot;);
+const express = require(&quot;express&quot;);
+
+const app = express();
+const SECRET = process.env.PBX_WEBHOOK_SECRET;
+
+app.post(&quot;/pbx/webhook&quot;, express.raw({ type: &quot;application/json&quot; }), (req, res) =&gt; {
+  const expected = &quot;sha256=&quot; + crypto.createHmac(&quot;sha256&quot;, SECRET).update(req.body).digest(&quot;hex&quot;);
+  const given = req.get(&quot;X-PBX-Signature&quot;) || &quot;&quot;;
+  if (given.length !== expected.length ||
+      !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
+    return res.sendStatus(401);
+  }
+  const call = JSON.parse(req.body.toString(&quot;utf8&quot;));
+  // queue your own processing here, keyed on call.call_id
+  res.sendStatus(204);
+});
+</code></pre>
+<h2 id="examples-curl">Examples (curl)</h2>
+<pre><code class="language-bash">export PBX_KEY=pbx_live_...
+BASE=https://odoo.example.com/pbx_telephony/api/v1
+
+# round robin in team &quot;Sales&quot;
+curl -s -X POST &quot;$BASE/calls&quot; -H &quot;Authorization: Bearer $PBX_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;team&quot;: &quot;Sales&quot;, &quot;to&quot;: &quot;9990012345&quot;, &quot;reference&quot;: &quot;LEAD-4711&quot;}'
+
+# status
+curl -s &quot;$BASE/calls/5123&quot; -H &quot;Authorization: Bearer $PBX_KEY&quot;
+
+# today's calls for a lead
+curl -s &quot;$BASE/calls?reference=LEAD-4711&amp;since=2026-09-28&quot; -H &quot;Authorization: Bearer $PBX_KEY&quot;
+
+# who is free
+curl -s &quot;$BASE/agents?team=Sales&quot; -H &quot;Authorization: Bearer $PBX_KEY&quot;
+</code></pre>
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>The <strong>caller ID</strong> requested with <code>line</code> applies to that one call. It is logged in Odoo's caller-ID log with reason "API".</li>
+<li>The customer is dialled through the normal outbound route, so the call is recorded and counts in Odoo's call reports and customer ownership (sticky agent) like any other call.</li>
+<li>Calls are visible in Odoo (Telephony → Call Analysis) with the reference and metadata.</li>
+<li>Contact: your Odoo administrator for keys, teams and agents' phones.</li>
+</ul>
+</main></body></html>

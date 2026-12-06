@@ -1,0 +1,55 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_voip_call,access_voip_call,model_voip_call,base.group_user,1,1,1,0
+access_voip_call_manager,access_voip_call manager,model_voip_call,group_manager,1,1,1,1
+access_voip_pbx_access,access_voip_pbx,model_voip_pbx,base.group_user,1,0,0,0
+access_voip_pbx_manage,access_voip_pbx,model_voip_pbx,base.group_system,1,1,1,1
+access_pbx_did_user,pbx.telephony.did user,model_pbx_telephony_did,base.group_user,1,0,0,0
+access_pbx_did_manager,pbx.telephony.did manager,model_pbx_telephony_did,group_manager,1,1,1,1
+access_pbx_did_log_user,pbx.telephony.did.log user,model_pbx_telephony_did_log,base.group_user,1,0,0,0
+access_pbx_did_log_manager,pbx.telephony.did.log manager,model_pbx_telephony_did_log,group_manager,1,0,0,0
+access_pbx_affinity_user,pbx.telephony.affinity user,model_pbx_telephony_affinity,base.group_user,1,0,0,0
+access_pbx_affinity_manager,pbx.telephony.affinity manager,model_pbx_telephony_affinity,group_manager,1,1,1,1
+access_pbx_did_state_wizard,pbx.telephony.did.state.wizard,model_pbx_telephony_did_state_wizard,group_manager,1,1,1,1
+access_pbx_reassign_wizard,pbx.telephony.reassign.wizard,model_pbx_telephony_reassign_wizard,group_manager,1,1,1,1
+access_pbx_chat_group_user,pbx.telephony.chat_group user,model_pbx_telephony_chat_group,base.group_user,1,0,0,0
+access_pbx_chat_group_manager,pbx.telephony.chat_group manager,model_pbx_telephony_chat_group,group_manager,1,1,1,1
+access_pbx_conference_user,pbx.telephony.conference user,model_pbx_telephony_conference,base.group_user,1,0,0,0
+access_pbx_conference_manager,pbx.telephony.conference manager,model_pbx_telephony_conference,group_manager,1,1,1,1
+access_pbx_sip_message_manager,pbx.telephony.sip_message manager,model_pbx_telephony_sip_message,group_manager,1,0,0,0
+access_pbx_device_user,pbx.telephony.device user,model_pbx_telephony_device,base.group_user,1,0,0,0
+access_pbx_device_manager,pbx.telephony.device manager,model_pbx_telephony_device,group_manager,1,1,1,1
+access_pbx_set_owner_wizard,pbx.telephony.set_owner.wizard,model_pbx_telephony_set_owner_wizard,group_manager,1,1,1,1
+access_pbx_api_key_manager,pbx.telephony.api_key manager,model_pbx_telephony_api_key,group_manager,1,1,1,1
+access_pbx_api_key_reveal_manager,pbx.telephony.api_key.reveal manager,model_pbx_telephony_api_key_reveal,group_manager,1,1,1,1
+access_pbx_ext_category_user,pbx.telephony.extension.category user,model_pbx_telephony_extension_category,base.group_user,1,0,0,0
+access_pbx_ext_category_manager,pbx.telephony.extension.category manager,model_pbx_telephony_extension_category,group_manager,1,1,1,1
+access_pbx_extension_manager,pbx.telephony.extension manager,model_pbx_telephony_extension,group_manager,1,1,1,1
+access_pbx_audit_manager,pbx.telephony.audit manager,model_pbx_telephony_audit,group_manager,1,0,0,0
+access_pbx_pbx_snapshot_manager,pbx.telephony.pbx.snapshot manager,model_pbx_telephony_pbx_snapshot,group_manager,1,0,0,0
+access_pbx_provision_token_manager,pbx.telephony.provision.token manager,model_pbx_telephony_provision_token,group_manager,1,1,0,0
+access_pbx_provision_log_manager,pbx.telephony.provision.log manager,model_pbx_telephony_provision_log,group_manager,1,0,0,0
+access_pbx_provision_wizard_manager,pbx.telephony.provision.wizard manager,model_pbx_telephony_provision_wizard,group_manager,1,1,1,1
+access_pbx_alert_manager,pbx.telephony.alert manager,model_pbx_telephony_alert,group_manager,1,1,0,0
+access_pbx_map_wizard_manager,pbx.telephony.extension.map.wizard manager,model_pbx_telephony_extension_map_wizard,group_manager,1,1,1,1
+access_pbx_map_line_manager,pbx.telephony.extension.map.line manager,model_pbx_telephony_extension_map_line,group_manager,1,1,1,1
+access_pbx_add_user_wizard_manager,pbx.telephony.add_user.wizard manager,model_pbx_telephony_add_user_wizard,group_manager,1,1,1,1
+access_pbx_device_wizard_manager,pbx.telephony.device.wizard manager,model_pbx_telephony_device_wizard,group_manager,1,1,1,1
+access_pbx_leaver_wizard_manager,pbx.telephony.leaver.wizard manager,model_pbx_telephony_leaver_wizard,group_manager,1,1,1,1
+access_pbx_person_manager,pbx.telephony.person manager,model_pbx_telephony_person,group_manager,1,1,1,1
+access_pbx_gateway_manager,pbx.telephony.gateway manager,model_pbx_telephony_gateway,group_manager,1,1,1,1
+access_pbx_gateway_port_manager,pbx.telephony.gateway.port manager,model_pbx_telephony_gateway_port,group_manager,1,1,1,1
+access_pbx_gateway_port_user,pbx.telephony.gateway.port user,model_pbx_telephony_gateway_port,group_user,1,0,0,0
+access_pbx_gateway_user,pbx.telephony.gateway user,model_pbx_telephony_gateway,group_user,1,0,0,0
+access_pbx_directory_wizard,pbx.telephony.directory.wizard,model_pbx_telephony_directory_wizard,group_manager,1,1,1,1
+access_pbx_login_failure_manager,pbx.telephony.login.failure manager,model_pbx_telephony_login_failure,group_manager,1,0,0,0
+access_pbx_pa_audio_pa,pbx.pa.audio pa,model_pbx_pa_audio,group_pa,1,1,1,1
+access_pbx_pa_schedule_pa,pbx.pa.schedule pa,model_pbx_pa_schedule,group_pa,1,1,1,1
+access_pbx_pa_device_pa,pbx.pa.device pa,model_pbx_pa_device,group_pa,1,1,1,1
+access_pbx_pa_command_pa,pbx.pa.command pa,model_pbx_pa_command,group_pa,1,1,1,0
+access_pbx_pa_log_pa,pbx.pa.log pa,model_pbx_pa_log,group_pa,1,0,0,0
+access_pbx_pa_play_wizard_pa,pbx.pa.play.wizard pa,model_pbx_pa_play_wizard,group_pa,1,1,1,1
+access_pbx_pa_key_reveal_pa,pbx.pa.key.reveal pa,model_pbx_pa_key_reveal,group_pa,1,1,1,0
+access_pbx_trunk_manager,pbx.telephony.trunk manager,model_pbx_telephony_trunk,group_manager,1,1,1,1
+access_pbx_trunk_system,pbx.telephony.trunk system,model_pbx_telephony_trunk,base.group_system,1,1,1,1
+access_pbx_did_ring_user,pbx.telephony.did.ring user,model_pbx_telephony_did_ring,base.group_user,1,0,0,0
+access_pbx_did_ring_manager,pbx.telephony.did.ring manager,model_pbx_telephony_did_ring,group_manager,1,1,1,1

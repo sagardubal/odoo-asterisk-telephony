@@ -1,0 +1,27 @@
+# /etc/swanctl/conf.d/carrier.conf - strongSwan IKEv2 PSK tunnel to the SIP carrier (optional).
+# Rendered by config/render.py (mode 0600). Never commit the rendered file. Reload: swanctl --load-all
+connections {
+  carrier {
+    version = 2
+    local_addrs  = ${PBX_LAN_IP}
+    remote_addrs = ${PBX_IPSEC_REMOTE_ADDR}
+    local_port  = ${PBX_IPSEC_LOCAL_PORT}
+    remote_port = ${PBX_IPSEC_LOCAL_NATT_PORT}
+    encap = yes
+    proposals = aes256-sha256-modp2048
+    local  { auth = psk; id = ${PBX_IPSEC_LOCAL_ID} }
+    remote { auth = psk; id = ${PBX_IPSEC_REMOTE_ID} }
+    children {
+      voice {
+        local_ts  = ${PBX_LAN_IP}/32
+        remote_ts = ${PBX_IPSEC_REMOTE_NET}
+        esp_proposals = aes256-sha256-modp2048
+        start_action = start
+        dpd_action = restart
+      }
+    }
+  }
+}
+secrets {
+  ike-carrier { id-1 = ${PBX_IPSEC_LOCAL_ID}; secret = "${PBX_IPSEC_PSK}" }
+}

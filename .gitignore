@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+*.so
+*.ini
+!*.ini.example
+.env
+*.pem
+*.key
+*.wav
+node_modules/

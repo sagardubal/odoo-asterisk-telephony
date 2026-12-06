@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- number directory PDF -->
+    <record id="pbx_directory_wizard_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.directory.wizard.form</field>
+        <field name="model">pbx.telephony.directory.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="department_ids" widget="many2many_tags"
+                           options="{'no_create': True}" placeholder="All departments" />
+                    <field name="include_no_department" />
+                    <field name="include_lines" />
+                    <field name="columns" widget="radio" options="{'horizontal': True}" />
+                    <field name="show_logo" />
+                    <field name="show_phone_type" />
+                    <field name="title" />
+                    <field name="subtitle" />
+                    <field name="footer" />
+                </group>
+                <group>
+                    <group string="How to dial">
+                        <field name="rules_title" string="Box title" />
+                        <field name="rules" nolabel="1" colspan="2"
+                               placeholder="Mobile | Dial the 10-digit number" />
+                    </group>
+                    <group string="Request codes">
+                        <field name="requests_title" string="Box title" />
+                        <field name="requests" nolabel="1" colspan="2" placeholder="511 | Tea" />
+                    </group>
+                </group>
+                <group>
+                    <group string="Department order (first, then A-Z)">
+                        <field name="department_order" nolabel="1" colspan="2" placeholder="CxO" />
+                    </group>
+                    <group string="Shared desks (printout only)">
+                        <field name="shared_desks" nolabel="1" colspan="2"
+                               placeholder="Mia Sample | Noah Sample" />
+                    </group>
+                </group>
+                <div class="text-muted small">
+                    One line per active Phone User: the primary phone's number, else desk, analog,
+                    Linphone, Odoo phone. Departments come from Phone Users (Department).
+                    The two lists are "label | value", one per line, and are remembered for the next print.
+                </div>
+                <footer>
+                    <button name="action_print" type="object" string="Print PDF" class="btn-primary"
+                            icon="fa-print" />
+                    <button string="Cancel" special="cancel" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_directory_wizard_action" model="ir.actions.act_window">
+        <field name="name">Number Directory</field>
+        <field name="res_model">pbx.telephony.directory.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- one A4 page, no header space (the euro format kept 40 mm for a header) -->
+    <record id="paperformat_pbx_directory" model="report.paperformat">
+        <field name="name">Phone Directory (A4, one page)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">7</field>
+        <field name="margin_bottom">7</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False" />
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_pbx_directory" model="ir.actions.report">
+        <field name="name">Number Directory</field>
+        <field name="model">pbx.telephony.directory.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">pbx_telephony.report_pbx_directory</field>
+        <field name="report_file">pbx_telephony.report_pbx_directory</field>
+        <field name="print_report_name">'Phone Directory'</field>
+        <field name="paperformat_id" ref="paperformat_pbx_directory" />
+    </record>
+
+
+    <!-- one page, logo, a colour per department, How to dial +
+         request codes. ASCII only in the markup (the PDF renderer showed the
+         middle dot as "A-circumflex"). -->
+    <template id="report_pbx_directory">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="logo" t-value="o.show_logo and o.env.company.logo" />
+                <div class="page pbx-dir" style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #1d2733;">
+                    <!-- tables do not inherit the font size without a doctype (quirks mode) -->
+                    <style>.pbx-dir table, .pbx-dir td { font-size: inherit; font-family: inherit; line-height: 1.25; }</style>
+                    <!-- title band -->
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td t-if="logo" style="width: 1%; padding: 0 12px 0 0; vertical-align: middle; white-space: nowrap;">
+                                <img t-att-src="image_data_uri(logo)" style="height: 56px; max-width: 200px;" alt="Logo" />
+                            </td>
+                            <td style="background: #b71c1c; color: #fff; padding: 8px 14px; border-radius: 6px; vertical-align: middle;">
+                                <div style="font-size: 24px; font-weight: bold; letter-spacing: 0.3px;" t-esc="o.title" />
+                                <div style="font-size: 12px; color: #ffe3e3; margin-top: 3px;" t-if="o.subtitle" t-esc="o.subtitle" />
+                            </td>
+                        </tr>
+                    </table>
+                    <!-- company lines -->
+                    <t t-set="line_rows" t-value="o._pbx_line_rows()" />
+                    <table t-if="line_rows" style="width: 100%; margin-top: 7px; border-collapse: separate; border-spacing: 4px 3px;">
+                        <tr t-foreach="line_rows" t-as="lines">
+                            <t t-foreach="lines" t-as="ln">
+                                <td style="width: 25%; background: #fff4e5; border-left: 4px solid #ef6c00; padding: 4px 7px;">
+                                    <div style="font-weight: bold; font-size: 14px;" t-esc="ln[1]" />
+                                    <div style="color: #6b5a45; font-size: 11px;" t-esc="ln[0]" />
+                                </td>
+                            </t>
+                        </tr>
+                    </table>
+                    <!-- people, by department -->
+                    <table style="width: 100%; margin-top: 4px; border-collapse: collapse;">
+                        <tr>
+                            <t t-foreach="o._pbx_columns()" t-as="col">
+                                <td style="vertical-align: top; padding: 0 4px;"
+                                    t-attf-width="#{int(100 / int(o.columns))}%">
+                                    <t t-foreach="col" t-as="section">
+                                        <div t-attf-style="background: #{section[2]}; color: #fff; font-weight: bold; padding: 4px 8px; margin-top: 9px; border-radius: 3px 3px 0 0; font-size: 15px;"
+                                             t-esc="section[0]" />
+                                        <table t-attf-style="width: 100%; border-collapse: collapse; border-left: 3px solid #{section[2]};">
+                                            <tr t-foreach="section[1]" t-as="row"
+                                                t-attf-style="background: #{'#f3f5f8' if row_index % 2 else '#ffffff'};">
+                                                <td t-attf-style="width: 4.6em; padding: 3px 6px; font-weight: bold; color: #{section[2]}; white-space: nowrap;">
+                                                    <t t-esc="row[0]" />
+                                                    <span t-if="row[2]" style="font-size: 10px; font-weight: normal; color: #000; margin-left: 3px;"
+                                                          t-esc="row[2]" />
+                                                </td>
+                                                <td style="padding: 3px 4px;" t-esc="row[1]" />
+                                            </tr>
+                                        </table>
+                                    </t>
+                                </td>
+                            </t>
+                        </tr>
+                    </table>
+                    <!-- How to dial + request codes -->
+                    <t t-set="rules" t-value="o._pbx_rules()" />
+                    <t t-set="req_cols" t-value="o._pbx_requests()" />
+                    <table t-if="rules or req_cols" style="width: 100%; margin-top: 10px; border-collapse: separate; border-spacing: 4px 0; page-break-inside: avoid;">
+                        <tr>
+                            <td t-if="rules" style="vertical-align: top; width: 50%; padding: 0;">
+                                <div style="background: #1565c0; color: #fff; font-weight: bold; padding: 4px 8px; border-radius: 4px 4px 0 0; font-size: 15px;"
+                                     t-esc="o.rules_title" />
+                                <table style="width: 100%; border-collapse: collapse; background: #eef4fc;">
+                                    <tr t-foreach="rules" t-as="r" t-attf-style="border-bottom: 1px solid #d6e2f3;">
+                                        <td style="padding: 3px 8px; font-weight: bold; width: 42%;" t-esc="r[0]" />
+                                        <td style="padding: 3px 8px;" t-esc="r[1]" />
+                                    </tr>
+                                </table>
+                            </td>
+                            <td t-if="req_cols" style="vertical-align: top; padding: 0;">
+                                <div style="background: #2e7d32; color: #fff; font-weight: bold; padding: 4px 8px; border-radius: 4px 4px 0 0; font-size: 15px;"
+                                     t-esc="o.requests_title" />
+                                <table style="width: 100%; border-collapse: collapse; background: #eef7ee;">
+                                    <tr>
+                                        <td t-foreach="req_cols" t-as="rc" style="vertical-align: top; padding: 2px 0;">
+                                            <table style="width: 100%; border-collapse: collapse;">
+                                                <tr t-foreach="rc" t-as="q" style="border-bottom: 1px solid #d3e8d4;">
+                                                    <td style="padding: 3px 4px 3px 8px; font-weight: bold; color: #2e7d32; width: 2.6em; font-size: 14px;" t-esc="q[0]" />
+                                                    <td style="padding: 3px 4px;" t-esc="q[1]" />
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                    <t t-set="legend" t-value="o._pbx_legend()" />
+                    <div t-if="legend" style="margin-top: 8px; font-size: 11px; color: #3d4652;">
+                        <t t-foreach="legend" t-as="lg">
+                            <span style="font-weight: normal; color: #000; margin-left: 10px;"
+                                  t-esc="lg[0]" />
+                            <span t-esc="lg[1]" />
+                        </t>
+                    </div>
+                    <div style="margin-top: 10px; color: #6b7480; font-size: 10.5px; border-top: 1px solid #d0d5db; padding-top: 4px;">
+                        <span t-esc="o.footer" />
+                        <span style="float: right;">
+                            <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d %b %Y')" />
+                        </span>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

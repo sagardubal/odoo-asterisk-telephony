@@ -1,0 +1,20 @@
+[Unit]
+Description=PBX phone gateway watchdog (restart a gateway whose phones stop answering, alert)
+After=asterisk.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/pbx-connector/bin/pbx-gateway-watch
+TimeoutStartSec=120
+
+# --- hardening ---
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/pbx-connector

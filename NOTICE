@@ -1,0 +1,37 @@
+odoo-asterisk-telephony
+https://github.com/sagardubal/odoo-asterisk-telephony
+
+Copyright 2026 Sagar Dubal
+
+This repository is licensed under the GNU Affero General Public License, version 3 or later
+(see LICENSE), except where a file or directory says otherwise below.
+
+Third-party and derived components
+----------------------------------
+
+1. odoo/pbx_telephony (Odoo addon)
+   Derived from the OCA module "voip_oca" (Odoo Community Association, OCA).
+   Copyright 2025 Dixmit
+   Copyright Tecnativa and the Odoo Community Association (OCA) contributors, as credited in
+   odoo/pbx_telephony/readme/CONTRIBUTORS.md and CREDITS.md
+   Copyright 2026 Sagar Dubal (changes and additions)
+   Licence: AGPL-3.0-or-later.
+   The development of the original module was financially supported by AEODOO (see
+   odoo/pbx_telephony/readme/CREDITS.md).
+
+2. asterisk/modules (res_pjsip_pidf_grandstream_body_supplement.c)
+   Copyright 2026 Sagar Dubal
+   Licence: GPL-2.0-only (the module links into Asterisk). Text: asterisk/modules/LICENSE-GPL-2.0.
+
+3. odoo/pbx_telephony/static/lib/sip.js
+   SIP.js version 0.21.2. Copyright (c) 2014-2022 Junction Networks, Inc (https://sipjs.com).
+   Licence: MIT, https://sipjs.com/license/.
+   Contains substantial portions of JsSIP. Copyright (c) 2012-2013 Jose Luis Millan - Versatica
+   (http://jssip.net). Licence: MIT (the notice is in the file header).
+
+4. odoo/pbx_telephony/static/audio/calltone.mp3
+   Sound effect by Jeremay Jimenez from Pixabay (see odoo/pbx_telephony/readme/CREDITS.md and the
+   Pixabay content licence). The dial tone and ringback tone were made for this project.
+
+The names Asterisk, FreePBX, Odoo, Grandstream, Debian and others are trademarks of their owners.
+This project is not affiliated with or endorsed by them.

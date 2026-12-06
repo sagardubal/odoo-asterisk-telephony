@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2025 Dixmit
+     Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.CallList">
+        <div class="o_pbx_call_filters d-flex gap-1 px-2 py-1 border-bottom">
+            <button
+                t-foreach="filters"
+                t-as="flt"
+                t-key="flt[0]"
+                t-attf-class="btn btn-sm #{voip.callFilter === flt[0] ? 'btn-primary' : 'btn-light'}"
+                t-att-name="'pbx_filter_' + flt[0]"
+                t-on-click="() => this.onFilter(flt[0])"
+                t-esc="flt[1]"
+            />
+        </div>
+        <t t-foreach="props.records" t-as="call" t-key="call.id">
+            <div
+                class="o_voip_call_item d-flex align-items-center p-3 cursor-pointer"
+                t-on-click="() => this.onClick(call)"
+            >
+                <div class="d-flex flex-column flex-grow-1 overflow-hidden">
+                    <span class="fw-bold text-truncate" t-if="call.pbxName" t-esc="call.pbxName" />
+                    <span t-attf-class="text-truncate #{call.pbxMissed ? 'text-danger' : ''}">
+                        <i t-att-class="call.iconTypeCall" class="me-1" />
+                        <t t-esc="call.displayName" />
+                    </span>
+                    <div class="small text-muted">
+                        <t t-esc="call.dateStr" />
+                        <t t-if="call.duration"> • <t t-esc="call.durationStr" />
+                        </t>
+                        <t t-if="call.pbxMissed and !call.pbxCalledBack"> • <span class="text-danger">not called back</span></t>
+                    </div>
+                </div>
+                <button
+                    class="btn btn-sm btn-success rounded-circle ms-2 o_pbx_call_back"
+                    title="Call back"
+                    t-on-click.stop="() => this.onCallBack(call)"
+                >
+                    <i class="fa fa-phone" />
+                </button>
+            </div>
+        </t>
+        <div class="text-center p-2" t-if="voip.callsHasMore">
+            <button class="btn btn-link btn-sm o_pbx_load_more" t-att-disabled="voip.callsLoading"
+                    t-on-click="onLoadMore">Load more</button>
+        </div>
+        <div class="text-center text-muted small p-3" t-if="!props.records.length and !voip.callsLoading">
+            No calls.
+        </div>
+    </t>
+</templates>

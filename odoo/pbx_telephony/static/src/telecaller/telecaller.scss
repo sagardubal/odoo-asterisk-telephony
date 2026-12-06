@@ -1,0 +1,43 @@
+// Telecaller dashboard
+.o_pbx_tcd_tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 12px;
+}
+.o_pbx_sankey {
+    .o_pbx_sankey_link {
+        cursor: default;
+        &:hover {
+            fill-opacity: 0.5;
+        }
+    }
+    .o_pbx_sankey_node {
+        cursor: pointer;
+        &:hover rect {
+            stroke: currentColor;
+            stroke-width: 1;
+        }
+    }
+    .o_pbx_sankey_label {
+        font-size: 12px;
+        fill: currentColor;
+        // a halo in the page colour keeps labels readable over bands and boxes
+        paint-order: stroke;
+        stroke: $o-view-background-color;
+        stroke-width: 4px;
+        stroke-linejoin: round;
+    }
+    .o_pbx_sankey_pct {
+        fill: $o-gray-600;
+    }
+    .o_pbx_sankey_tip {
+        position: absolute;
+        pointer-events: none;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        font-size: 0.85em;
+        white-space: nowrap;
+    }
+}

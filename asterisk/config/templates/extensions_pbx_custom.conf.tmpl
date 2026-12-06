@@ -1,0 +1,151 @@
+; Integration contexts for the connector and the Odoo addon (rendered from config/templates).
+; Included by extensions_custom.conf. Names follow connector/ASTERISK-CONTRACT.md.
+; Each block says REQUIRED or OPTIONAL. An OPTIONAL context does nothing until its feature is switched on
+; in the connector ini (or, for [botcall-voice], until AstDB PBX/botcall_audio is set).
+; Reload: asterisk -rx "dialplan reload"
+
+; ===== [c2c]  REQUIRED for click-to-call ==============================================================
+; The connector (AMI Originate) rings the agent's device into this context. When the agent answers (and, for a
+; mobile leg, presses 1), the customer is called through the normal outbound routes as the agent's extension.
+; Channel variables from the connector: DP_C2C_ID, DP_C2C_EXT (desk extension), DP_C2C_ANN (announcement sound),
+; DP_C2C_CONFIRM (1 = ask "press 1"), DP_C2C_PROMPT (sound), DP_C2C_DID (caller ID for the customer leg).
+; UserEvent PbxC2C (ID, Status) tells the connector: CONNECTING, then the Dial result (ANSWER, NOANSWER, BUSY...),
+; or NOCONFIRM. PBX_C2C_DIAL_TIMEOUT should equal [c2c] customer_timeout in the connector ini.
+[c2c]
+exten => _X.,1,NoOp(Click-to-call ${DP_C2C_ID}: ext ${DP_C2C_EXT} -> ${EXTEN})
+ same => n,Set(CDR(userfield)=C2C-${DP_C2C_ID}-${DP_C2C_EXT})
+ same => n,Set(CALLERID(num)=${DP_C2C_EXT})
+ same => n,Set(CALLERID(name)=)
+ same => n,Set(__AMPUSER=${DP_C2C_EXT})
+ same => n,GotoIf($["${DP_C2C_CONFIRM}" = "1"]?confirm)
+ same => n,ExecIf($["${DP_C2C_ANN}" != ""]?Playback(${DP_C2C_ANN}))
+ same => n(dial),UserEvent(PbxC2C,ID: ${DP_C2C_ID},Status: CONNECTING)
+ ; caller ID chosen by Odoo for the customer leg only ([outcid] reads DP_CID_FIXED)
+ same => n,ExecIf($["${DP_C2C_DID}" != ""]?Set(__DP_CID_FIXED=${DP_C2C_DID}))
+ ; g = come back here when the customer hangs up; T = the agent may transfer
+ same => n,Dial(Local/${EXTEN}@from-internal/n,${PBX_C2C_DIAL_TIMEOUT},gT)
+ same => n,UserEvent(PbxC2C,ID: ${DP_C2C_ID},Status: ${DIALSTATUS})
+ same => n,Hangup()
+ same => n(confirm),Set(DP_TRY=0)
+ same => n,Set(DP_ASK=${DP_C2C_PROMPT})
+ same => n,ExecIf($["${DP_C2C_ANN}" != ""]?Set(DP_ASK=${DP_C2C_ANN}&${DP_C2C_PROMPT}))
+ same => n(ask),Set(DP_TRY=$[${DP_TRY} + 1])
+ same => n,Read(DP_KEY,${DP_ASK},1,,1,6)
+ same => n,GotoIf($["${DP_KEY}" = "1"]?dial)
+ same => n,GotoIf($[${DP_TRY} < 2]?ask)
+ same => n,UserEvent(PbxC2C,ID: ${DP_C2C_ID},Status: NOCONFIRM)
+ same => n,Hangup()
+
+; ===== [mobile-leg]  helper for [ring-person] and [away] ===============================================
+; Gosub(mobile-leg,s,1(<mobile digits>)) sets DP_MDIAL, the Dial string for a person's mobile phone through the
+; carrier trunk (PJSIP endpoint PBX_TRUNK_NAME; PBX_MOBILE_PREFIX is the dial prefix the carrier needs). The
+; caller ID becomes PBX_MOBILE_CID because carriers reject a caller ID they do not own.
+[mobile-leg]
+exten => s,1,Set(DP_MDIAL=PJSIP/${PBX_MOBILE_PREFIX}${FILTER(0-9,${ARG1})}@${PBX_TRUNK_NAME})
+ same => n,Set(CALLERID(num)=${PBX_MOBILE_CID})
+ same => n,Set(CDR(outbound_cnum)=${CALLERID(num)})
+ same => n,Return()
+
+; ===== [ring-person]  OPTIONAL: per-person forwarding (pbx-fwd-sync) ====================================
+; Local/<person id>@ring-person/n. AstDB PBX/person/<id> = "devices|mobile|ext". Phones ring 20 s, then the mobile.
+[ring-person]
+exten => _X!,1,Set(DP_GP=${DB(PBX/person/${EXTEN})})
+ same => n,Set(DP_GP_DEV=${CUT(DP_GP,|,1)})
+ same => n,Set(DP_GP_MOB=${CUT(DP_GP,|,2)})
+ same => n,GotoIf($["${DP_GP_DEV}" = ""]?mob)
+ same => n,Dial(${DP_GP_DEV},20,tT)
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER" | "${DIALSTATUS}" = "CANCEL"]?done)
+ same => n(mob),GotoIf($["${DP_GP_MOB}" = ""]?gone)
+ same => n,NoOp(Person ${EXTEN}: phones ${DIALSTATUS}, mobile next)
+ same => n,Gosub(mobile-leg,s,1(${DP_GP_MOB}))
+ same => n,Dial(${DP_MDIAL},180,tT)
+ same => n(done),Hangup()
+ same => n(gone),Hangup(20)
+
+; ===== [away]  OPTIONAL: ring modes from the connector (pbxadmin) =======================================
+; The connector sets call forward CF/<n> = 88<n>; the from-internal-custom lines below send 88<n> here.
+; AstDB PBX/ringmode/<n> = away | mobile; PBX/away/<n> = "devices|mobile". away: devices 20 s, then the mobile
+; 40 s, then the voicemail box <n>. mobile: straight to the mobile.
+[away]
+exten => _X.,1,NoOp(Away ${EXTEN} from ${CALLERID(num)} mode ${DB(PBX/ringmode/${EXTEN})})
+ same => n,Set(DP_GA=${DB(PBX/away/${EXTEN})})
+ same => n,Set(DP_GA_DEV=${CUT(DP_GA,|,1)})
+ same => n,Set(DP_GA_MOB=${CUT(DP_GA,|,2)})
+ same => n,GotoIf($["${DB(PBX/ringmode/${EXTEN})}" = "mobile"]?mob)
+ same => n,GotoIf($["${DP_GA_DEV}" = ""]?mob)
+ same => n,Dial(${DP_GA_DEV},20,tT)
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?done)
+ same => n(mob),GotoIf($["${DP_GA_MOB}" = ""]?vm)
+ same => n,Gosub(mobile-leg,s,1(${DP_GA_MOB}))
+ same => n,Dial(${DP_MDIAL},40,tT)
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?done)
+ same => n(vm),GotoIf($["${VM_INFO(${EXTEN}@default,exists)}" != "1"]?done)
+ same => n,VoiceMail(${EXTEN}@default,u)
+ same => n(done),Hangup()
+
+; ===== [messages]  OPTIONAL: SIP MESSAGE bridge ==========================================================
+; Set message_context=messages on the desk endpoints. pbx-message.agi delivers, copies to Odoo Discuss and sets
+; DP_MSG_ACTION (handled, rejected, dropped). If the AGI never ran (connector off, directory never synced) the
+; message goes store-less to a desk extension that matches PBX_MSG_DESK_REGEX.
+[messages]
+exten => _X.,1,NoOp(SIP MESSAGE ${MESSAGE(from)} -> ${EXTEN})
+ same => n,Set(DP_MSG_ACTION=)
+ same => n,AGI(${PBX_AGI_DIR}/pbx-message.agi,${EXTEN},${BASE64_ENCODE(${MESSAGE(from)})},${BASE64_ENCODE(${MESSAGE(body)})})
+ same => n,GotoIf($["${DP_MSG_ACTION}" != ""]?done)
+ same => n,GotoIf($[${REGEX("${PBX_MSG_DESK_REGEX}" ${EXTEN})}]?send:done)
+ same => n(send),MessageSend(pjsip:${EXTEN},${MESSAGE(from)})
+ same => n(done),Hangup()
+
+; ===== [pickup]  OPTIONAL: call pickup ====================================================================
+; "4" = pick up a call ringing in your pickup group. "4<ext>" = pick up that extension (directed).
+; [pickup-groups] is written by pbx-pickup-sync from Odoo into extensions_pbx_pickup.conf (#tryinclude in
+; extensions_custom.conf): one extension per device that sets DP_PG to the group's other devices.
+; The 4<ext> patterns can shadow extensions that start with 4: change them if you have any.
+[from-internal-custom]
+exten => 4,1,Goto(pickup,s,1)
+exten => _4XXX,1,Goto(pickup,${EXTEN:1},1)
+exten => _4XXXXX,1,Goto(pickup,${EXTEN:1},1)
+
+[pickup]
+exten => s,1,NoOp(Group pickup for ${CHANNEL(endpoint)})
+ same => n,GotoIf(${DIALPLAN_EXISTS(pickup-groups,${CHANNEL(endpoint)},1)}?grp)
+ same => n,Goto(none)
+ same => n(grp),Gosub(pickup-groups,${CHANNEL(endpoint)},1)
+ same => n,PickupChan(${DP_PG})
+ same => n(none),Playback(beeperr)
+ same => n,Hangup()
+exten => _X.,1,NoOp(Directed pickup of ${EXTEN} by ${CHANNEL(endpoint)})
+ same => n,PickupChan(PJSIP/${EXTEN})
+ same => n,Playback(beeperr)
+ same => n,Hangup()
+
+; ===== away dial codes  OPTIONAL (needs [away]) ============================================================
+; 88<n>: the call-forward target the connector sets. Pattern 1 = desk numbers, pattern 2 = app numbers.
+; Keep the patterns narrow: a loose one would catch outside numbers that start with 88.
+[from-internal-custom]
+exten => ${PBX_AWAY_PATTERN},1,Goto(away,${EXTEN:2},1)
+exten => ${PBX_AWAY_PATTERN_APP},1,Goto(away,${EXTEN:2},1)
+
+; ===== [botcall-voice]  OPTIONAL, off unless AstDB PBX/botcall_audio is set ================================
+; The connector (botcall.py) rings a number through the trunk and, on answer, runs exten "out" here with
+; BOT_OUT_ID (uuid), BOT_OUT_TRUST (1 = the fixed number) and BOT_OUT_TO (digits). This block hands the call to
+; your own voice bot over AudioSocket (needs app_audiosocket, res_curl).
+;   asterisk -rx "database put PBX botcall_audio 192.0.2.30:9092"    AudioSocket host:port of the bot
+;   asterisk -rx "database put PBX botcall_setup https://bot.example.com/setup"   optional setup URL (POST)
+;   asterisk -rx "database put PBX botcall_token <shared token>"      also read by the connector
+; The setup reply must contain {"answer": true}; any other reply, or an empty botcall_audio, hangs up.
+[botcall-voice]
+exten => out,1,GotoIf($[${REGEX("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" ${BOT_OUT_ID})}]?:end)
+ same => n,Set(DP_BT=${DB(PBX/botcall_audio)})
+ same => n,GotoIf($["${DP_BT}" = ""]?end)
+ same => n,NoOp(Bot call ${BOT_OUT_ID} trusted=${BOT_OUT_TRUST})
+ same => n,Set(CDR(userfield)=BOT-${BOT_OUT_ID})
+ same => n,Set(DP_BU=${DB(PBX/botcall_setup)})
+ same => n,GotoIf($["${DP_BU}" = ""]?go)
+ same => n,Set(CURLOPT(conntimeout)=2)
+ same => n,Set(CURLOPT(httptimeout)=2)
+ same => n,Set(CURLOPT(httpheader)=X-PBX-Token: ${DB(PBX/botcall_token)})
+ same => n,Set(DP_BR=${CURL(${DP_BU},uuid=${BOT_OUT_ID}&to=${BOT_OUT_TO}&trusted=${BOT_OUT_TRUST}&channel=${URIENCODE(${CHANNEL})}&direction=out)})
+ same => n,GotoIf($[${REGEX("answer.{1,4}true" ${DP_BR})}]?go:end)
+ same => n(go),AudioSocket(${BOT_OUT_ID},${DP_BT})
+ same => n(end),Hangup()

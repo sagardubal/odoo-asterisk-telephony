@@ -1,0 +1,464 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- Categories (managed by hand) -->
+    <record id="pbx_extension_category_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.extension.category.list</field>
+        <field name="model">pbx.telephony.extension.category</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle" />
+                <field name="name" />
+                <field name="description" />
+                <field name="directory_letter" optional="show" />
+                <field name="extension_count" string="Extensions" />
+                <field name="active" column_invisible="1" />
+            </list>
+        </field>
+    </record>
+    <record id="pbx_extension_category_action" model="ir.actions.act_window">
+        <field name="name">Extension Categories</field>
+        <field name="res_model">pbx.telephony.extension.category</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Extensions -->
+    <record id="pbx_extension_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.extension.list</field>
+        <field name="model">pbx.telephony.extension</field>
+        <field name="arch" type="xml">
+            <list
+                decoration-muted="not pbx_enabled"
+                decoration-danger="pbx_state == 'error'"
+                decoration-warning="has_drift or pbx_state == 'pending'"
+            >
+                <header>
+                    <button name="%(pbx_add_user_wizard_action)d" type="action" string="Add user"
+                            class="btn-primary" display="always" icon="fa-user-plus" />
+                    <button name="action_pbx_sync_from_pbx" type="object" string="Sync from FreePBX"
+                            display="always" icon="fa-refresh" />
+                    <button name="action_pbx_map_users" type="object" string="Map to Odoo users"
+                            display="always" icon="fa-link" />
+                    <button name="action_pbx_push" type="object" string="Push to FreePBX"
+                            icon="fa-upload" />
+                </header>
+                <field name="number" />
+                <field name="name" />
+                <field name="assigned_to" string="User / person" />
+                <field name="kind" />
+                <field name="category_id" optional="hide" />
+                <field name="device_ids" widget="many2many_tags" optional="show" />
+                <field name="max_contacts" optional="hide" />
+                <field name="online_status" widget="badge" optional="show"
+                       decoration-success="online_status == 'online'"
+                       decoration-muted="online_status == 'unknown'" />
+                <field name="pbx_enabled" widget="boolean_toggle" readonly="1" />
+                <field name="pbx_state" widget="badge"
+                       decoration-success="pbx_state == 'synced'"
+                       decoration-warning="pbx_state in ('pending', 'draft')"
+                       decoration-danger="pbx_state == 'error'" />
+                <field name="drift" optional="show" />
+                <field name="has_drift" column_invisible="1" />
+            </list>
+        </field>
+    </record>
+
+    <!-- card view -->
+    <record id="pbx_extension_view_kanban" model="ir.ui.view">
+        <field name="name">pbx.telephony.extension.kanban</field>
+        <field name="model">pbx.telephony.extension</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="kind" sample="1">
+                <field name="pbx_state" />
+                <field name="online_status" />
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-baseline gap-2">
+                            <field name="number" class="fw-bold fs-4" />
+                            <field name="name" class="text-truncate" />
+                        </div>
+                        <field name="assigned_to" class="text-muted small" />
+                        <footer class="mt-1">
+                            <field name="online_status" widget="badge"
+                                   decoration-success="online_status == 'online'"
+                                   decoration-muted="online_status == 'unknown'" />
+                            <field name="pbx_state" widget="badge" class="ms-auto"
+                                   decoration-success="pbx_state == 'synced'"
+                                   decoration-warning="pbx_state in ('pending', 'draft')"
+                                   decoration-danger="pbx_state == 'error'" />
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="pbx_extension_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.extension.form</field>
+        <field name="model">pbx.telephony.extension</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_pbx_push" type="object" string="Push to FreePBX"
+                            class="btn-primary"
+                            invisible="pbx_state not in ('draft', 'pending', 'error')" />
+                    <button name="action_pbx_linphone_setup" type="object" string="Linphone setup"
+                            icon="fa-qrcode" invisible="kind not in ('desk', 'softphone')" />
+                    <button name="action_pbx_add_device" type="object" string="Add device"
+                            icon="fa-plus" invisible="not user_id" />
+                    <button name="action_pbx_reset_password" type="object" string="Reset password"
+                            invisible="kind not in ('desk', 'softphone', 'browser', 'fxs')"
+                            confirm="A new password is set on FreePBX at once; phones using the old one stop working until they get the new one (Linphone setup / browser reload). Continue?" />
+                    <button name="action_pbx_show_password" type="object" string="Show password"
+                            invisible="kind not in ('desk', 'softphone', 'browser', 'fxs')"
+                            help="Shows the SIP password; who looked is logged." />
+                    <button name="action_pbx_take_pbx_values" type="object"
+                            string="Keep FreePBX values" invisible="not has_drift" />
+                    <button name="action_pbx_leaver" type="object" string="Leaver" />
+                    <field name="pbx_state" widget="statusbar"
+                           statusbar_visible="draft,pending,synced" />
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_pbx_view_tokens" type="object" class="oe_stat_button"
+                                icon="fa-qrcode" invisible="kind not in ('desk', 'softphone')">
+                            <span>Setup links</span>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Disabled" bg_color="text-bg-danger"
+                            invisible="pbx_enabled" />
+                    <div class="oe_title">
+                        <h1>
+                            <field name="number" placeholder="e.g. 177" class="me-2" />
+                            <field name="name" placeholder="Name shown on FreePBX" />
+                        </h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not has_drift">
+                        Differs from FreePBX: <field name="drift" class="d-inline" />.
+                        Push to FreePBX to apply Odoo's values, or keep FreePBX's.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="pbx_state != 'error'">
+                        <field name="pbx_error" class="d-inline" />
+                    </div>
+                    <group>
+                        <group string="Extension">
+                            <field name="kind" />
+                            <field name="category_id" options="{'no_create': True}" />
+                            <field name="max_contacts" invisible="kind not in ('desk', 'softphone', 'browser', 'fxs')" />
+                            <field name="pbx_enabled" widget="boolean_toggle" />
+                            <field name="cid_number" invisible="kind != 'browser' or not cid_number" />
+                        </group>
+                        <group string="Belongs to">
+                            <field name="user_id" options="{'no_create': True}" />
+                            <field name="person_name" invisible="user_id" />
+                            <field name="person_email" invisible="user_id" widget="email" />
+                            <field name="person_mobile" invisible="user_id" widget="phone" />
+                        </group>
+                        <group string="FreePBX" invisible="kind not in ('desk', 'softphone', 'browser', 'fxs')">
+                            <field name="on_pbx" />
+                            <field name="pbx_name" invisible="not on_pbx" />
+                            <field name="pbx_max_contacts" invisible="not on_pbx" />
+                            <field name="pbx_webrtc" invisible="not on_pbx" />
+                            <field name="pbx_cid_number" invisible="not on_pbx or kind != 'browser'" />
+                            <field name="pbx_disabled" invisible="not on_pbx" />
+                            <field name="pbx_synced_at" />
+                        </group>
+                        <group string="Right now" invisible="kind not in ('desk', 'softphone', 'browser', 'fxs')">
+                            <field name="online_status" widget="badge"
+                                   decoration-success="online_status == 'online'" />
+                            <field name="online_contacts" />
+                            <field name="online_user_agent" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Devices" name="devices">
+                            <div class="text-muted small mb-2" invisible="user_id">
+                                Devices belong to Odoo users (calls are routed per user). For a person
+                                without an Odoo login, FreePBX rings this extension directly.
+                            </div>
+                            <field name="device_ids" readonly="not user_id"
+                                   context="{'default_user_id': user_id, 'default_extension': number, 'active_test': False}">
+                                <list editable="bottom">
+                                    <field name="user_id" widget="many2one_avatar_user" />
+                                    <field name="kind" />
+                                    <field name="extension" />
+                                    <field name="ring_inbound" widget="boolean_toggle" />
+                                    <field name="active" widget="boolean_toggle" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Linphone setup links" name="tokens"
+                              invisible="kind not in ('desk', 'softphone')">
+                            <field name="token_ids" readonly="1">
+                                <list>
+                                    <field name="create_date" string="Issued" />
+                                    <field name="create_uid" string="By" />
+                                    <field name="expires_at" />
+                                    <field name="downloads" />
+                                    <field name="max_downloads" />
+                                    <field name="last_download_at" />
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'active'" />
+                                    <button name="action_revoke" type="object" string="Revoke"
+                                            invisible="state != 'active'" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Anything about this extension" />
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_extension_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.extension.search</field>
+        <field name="model">pbx.telephony.extension</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="number" />
+                <field name="name" />
+                <field name="user_id" />
+                <field name="person_name" />
+                <field name="category_id" />
+                <filter name="drift" string="Differs from FreePBX" domain="[('has_drift', '=', True)]" />
+                <filter name="to_push" string="Changes to push"
+                        domain="[('pbx_state', 'in', ('draft', 'pending', 'error'))]" />
+                <filter name="no_user" string="No user / person"
+                        domain="[('user_id', '=', False), ('person_name', '=', False)]" />
+                <filter name="disabled" string="Disabled" domain="[('pbx_enabled', '=', False)]" />
+                <separator />
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_category" string="Category" context="{'group_by': 'category_id'}" />
+                    <filter name="group_kind" string="Type" context="{'group_by': 'kind'}" />
+                    <filter name="group_state" string="FreePBX" context="{'group_by': 'pbx_state'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="pbx_extension_action" model="ir.actions.act_window">
+        <field name="name">Extensions</field>
+        <field name="res_model">pbx.telephony.extension</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="pbx_extension_view_search" />
+        <field name="context">{'search_default_group_kind': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No extensions yet</p>
+            <p>
+                Click <b>Sync from FreePBX</b> to bring in what FreePBX has, then
+                <b>Map to Odoo users</b>. New people: <b>Add user</b>.
+            </p>
+        </field>
+    </record>
+
+    <!-- Change log -->
+    <record id="pbx_audit_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.audit.list</field>
+        <field name="model">pbx.telephony.audit</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="pbx_result == 'error'">
+                <field name="date" />
+                <field name="user_id" widget="many2one_avatar_user" />
+                <field name="action" />
+                <field name="number" />
+                <field name="summary" />
+                <field name="target_user_id" optional="show" />
+                <field name="field_name" optional="hide" />
+                <field name="old_value" optional="show" />
+                <field name="new_value" optional="show" />
+                <field name="pbx_result" widget="badge" decoration-success="pbx_result == 'ok'"
+                       decoration-danger="pbx_result == 'error'" />
+                <field name="pbx_message" optional="show" />
+            </list>
+        </field>
+    </record>
+    <record id="pbx_audit_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.audit.search</field>
+        <field name="model">pbx.telephony.audit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="number" />
+                <field name="summary" />
+                <field name="user_id" />
+                <field name="target_user_id" />
+                <filter name="errors" string="FreePBX errors" domain="[('pbx_result', '=', 'error')]" />
+                <filter name="passwords" string="Passwords"
+                        domain="[('action', 'in', ('password', 'password_reset', 'password_view'))]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_action" string="Action" context="{'group_by': 'action'}" />
+                    <filter name="group_user" string="Who" context="{'group_by': 'user_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="pbx_audit_action" model="ir.actions.act_window">
+        <field name="name">Change Log</field>
+        <field name="res_model">pbx.telephony.audit</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="pbx_audit_view_search" />
+    </record>
+
+    <!-- Linphone setup links + fetch log -->
+    <record id="pbx_provision_token_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.provision.token.list</field>
+        <field name="model">pbx.telephony.provision.token</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="extension_id" />
+                <field name="create_date" string="Issued" />
+                <field name="create_uid" string="By" />
+                <field name="expires_at" />
+                <field name="downloads" />
+                <field name="max_downloads" />
+                <field name="last_download_at" />
+                <field name="last_download_ip" optional="hide" />
+                <field name="state" widget="badge" decoration-success="state == 'active'" />
+                <field name="revoke_reason" optional="hide" />
+                <button name="action_revoke" type="object" string="Revoke" invisible="state != 'active'" />
+            </list>
+        </field>
+    </record>
+    <record id="pbx_provision_token_action" model="ir.actions.act_window">
+        <field name="name">Linphone Setup Links</field>
+        <field name="res_model">pbx.telephony.provision.token</field>
+        <field name="view_mode">list</field>
+    </record>
+    <record id="pbx_provision_log_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.provision.log.list</field>
+        <field name="model">pbx.telephony.provision.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="result != 'ok'">
+                <field name="date" />
+                <field name="extension_id" />
+                <field name="ip" />
+                <field name="user_agent" />
+                <field name="result" />
+                <field name="reason" />
+            </list>
+        </field>
+    </record>
+    <record id="pbx_provision_log_action" model="ir.actions.act_window">
+        <field name="name">Linphone Setup Fetches</field>
+        <field name="res_model">pbx.telephony.provision.log</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Health alerts -->
+    <record id="pbx_alert_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.alert.list</field>
+        <field name="model">pbx.telephony.alert</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-danger="state == 'open'" decoration-muted="state == 'resolved'">
+                <field name="name" />
+                <field name="state" widget="badge" decoration-danger="state == 'open'"
+                       decoration-success="state == 'resolved'" />
+                <field name="message" />
+                <field name="first_seen" />
+                <field name="opened_at" />
+                <field name="last_seen" />
+                <field name="resolved_at" />
+            </list>
+        </field>
+    </record>
+    <record id="pbx_alert_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.alert.form</field>
+        <field name="model">pbx.telephony.alert</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <field name="state" widget="statusbar" />
+                </header>
+                <sheet>
+                    <h1><field name="name" /></h1>
+                    <group>
+                        <group>
+                            <field name="message" />
+                            <field name="code" groups="base.group_no_one" />
+                        </group>
+                        <group>
+                            <field name="first_seen" />
+                            <field name="opened_at" />
+                            <field name="last_seen" />
+                            <field name="resolved_at" />
+                        </group>
+                    </group>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+    <record id="pbx_alert_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.alert.search</field>
+        <field name="model">pbx.telephony.alert</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <filter name="open" string="Open or watching" domain="[('state', 'in', ('pending', 'open'))]" />
+                <filter name="resolved" string="Resolved" domain="[('state', '=', 'resolved')]" />
+            </search>
+        </field>
+    </record>
+    <record id="pbx_alert_action" model="ir.actions.act_window">
+        <field name="name">Health Alerts</field>
+        <field name="res_model">pbx.telephony.alert</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="pbx_alert_view_search" />
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No alerts</p>
+            <p>Every 5 minutes Odoo checks the PBX connector, trunks, GSM link, disk space and failed logins.</p>
+        </field>
+    </record>
+
+    <!-- Live phone board -->
+    <record id="action_pbx_phone_board" model="ir.actions.client">
+        <field name="name">Phone Board</field>
+        <field name="tag">pbx_telephony.phone_board</field>
+    </record>
+
+    <!-- Users & Phones row button: add a device -->
+    <record id="view_users_pbx_phones_list_device" model="ir.ui.view">
+        <field name="name">res.users.list.pbx.phones.device</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="pbx_telephony.view_users_pbx_phones_list" />
+        <field name="arch" type="xml">
+            <button name="action_pbx_create_standard_devices" position="after">
+                <button name="action_pbx_add_device" type="object" string="Add device" icon="fa-mobile" />
+            </button>
+        </field>
+    </record>
+
+    <!-- User form, VOIP tab: extensions, add device, leaver -->
+    <record id="view_users_form_pbx_extensions" model="ir.ui.view">
+        <field name="name">res.users.form.pbx.extensions</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="pbx_telephony.view_users_form_pbx" />
+        <field name="arch" type="xml">
+            <button name="action_pbx_create_standard_devices" position="after">
+                <button name="action_pbx_add_device" type="object" string="Add device"
+                        class="btn-link" icon="fa-mobile" groups="pbx_telephony.group_manager" />
+                <button name="action_pbx_leaver" type="object" string="Leaver (phones off, hand over customers)"
+                        class="btn-link text-danger" icon="fa-sign-out" groups="pbx_telephony.group_manager" />
+            </button>
+            <xpath expr="//group[@name='pbx_routing']" position="before">
+                <group string="PBX extensions (Telephony > Extensions)" groups="pbx_telephony.group_manager">
+                    <field name="pbx_extension_ids" nolabel="1" colspan="2" readonly="1">
+                        <list>
+                            <field name="number" />
+                            <field name="name" />
+                            <field name="kind" />
+                            <field name="pbx_state" widget="badge" />
+                            <field name="pbx_enabled" widget="boolean_toggle" />
+                        </list>
+                    </field>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

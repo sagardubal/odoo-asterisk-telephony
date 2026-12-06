@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.Sankey">
+        <div class="o_pbx_sankey position-relative" t-ref="root">
+            <t t-set="L" t-value="layout" />
+            <svg t-att-width="state.width" t-att-height="height" class="d-block">
+                <path t-foreach="L.links" t-as="l" t-key="l_index" t-att-d="l.path" t-att-fill="l.color"
+                      fill-opacity="0.28" class="o_pbx_sankey_link"
+                      t-on-mousemove="(ev) => this.showTip(ev, l)" t-on-mouseleave="hideTip" />
+                <g t-foreach="L.nodes" t-as="n" t-key="n.id" class="o_pbx_sankey_node" t-on-click="() => this.click(n)">
+                    <rect t-att-x="n.x" t-att-y="n.y" width="14" t-att-height="n.h" rx="2" t-att-fill="n.color" />
+                    <text t-att-x="n.labelX" t-att-y="n.y + Math.min(n.h / 2, 14) + 4" class="o_pbx_sankey_label">
+                        <tspan class="fw-bold" t-esc="n.label" />
+                        <tspan dx="6" t-esc="n.value" />
+                        <tspan dx="4" class="o_pbx_sankey_pct" t-esc="'(' + n.pct + '%)'" />
+                    </text>
+                </g>
+            </svg>
+            <div t-if="state.tip" class="o_pbx_sankey_tip shadow-sm"
+                 t-attf-style="left: #{state.tip.left}px; top: #{state.tip.top}px" t-esc="state.tip.text" />
+        </div>
+    </t>
+
+    <t t-name="pbx_telephony.TelecallerDashboard">
+        <div class="o_pbx_tcd o_action h-100 overflow-auto bg-view p-3">
+            <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+                <h2 class="me-3 mb-0">Telecallers</h2>
+                <div class="btn-group">
+                    <t t-foreach="periods" t-as="p" t-key="p[0]">
+                        <button t-attf-class="btn btn-sm #{state.period === p[0] ? 'btn-primary' : 'btn-secondary'}"
+                                t-on-click="() => this.setPeriod(p[0])" t-esc="p[1]" />
+                    </t>
+                </div>
+                <input type="date" class="form-control form-control-sm w-auto" t-att-value="state.dateFrom"
+                       t-on-change="(ev) => this.onDate('dateFrom', ev)" aria-label="From" />
+                <span class="text-muted">to</span>
+                <input type="date" class="form-control form-control-sm w-auto" t-att-value="state.dateTo"
+                       t-on-change="(ev) => this.onDate('dateTo', ev)" aria-label="To" />
+                <select class="form-select form-select-sm w-auto ms-2" t-on-change="onUser" t-if="state.data">
+                    <option value="0" t-att-selected="!state.userId">All telecallers</option>
+                    <option t-foreach="state.data.telecallers" t-as="u" t-key="u.id" t-att-value="u.id"
+                            t-att-selected="state.userId === u.id" t-esc="u.name" />
+                </select>
+            </div>
+            <div t-if="state.loading and !state.data" class="text-muted p-4">Loading…</div>
+            <t t-if="state.data">
+                <t t-set="k" t-value="state.data.kpis" />
+                <div class="o_pbx_tcd_tiles mb-3">
+                    <div class="card p-2"><div class="text-muted small">Attempted</div><div class="fs-3 fw-bold" t-esc="k.attempted" />
+                        <div class="text-muted small"><t t-esc="k.unique_numbers" /> different numbers</div></div>
+                    <div class="card p-2"><div class="text-muted small">Connected</div><div class="fs-3 fw-bold" t-esc="k.connected" />
+                        <div class="text-muted small"><t t-esc="k.connected_pct" />% of attempts</div></div>
+                    <div class="card p-2"><div class="text-muted small">Answered</div><div class="fs-3 fw-bold text-success" t-esc="k.answered" />
+                        <div class="text-muted small"><t t-esc="k.answered_pct" />% of attempts</div></div>
+                    <div class="card p-2"><div class="text-muted small">Talk time</div><div class="fs-3 fw-bold" t-esc="fmt(k.talk)" />
+                        <div class="text-muted small">avg <t t-esc="fmt(k.avg_talk)" /> per answered call</div></div>
+                    <div class="card p-2"><div class="text-muted small">Customers called in</div><div class="fs-3 fw-bold" t-esc="k.received" />
+                        <div class="text-muted small"><t t-esc="k.missed" /> missed</div></div>
+                    <div class="card p-2"><div class="text-muted small">Missed called back</div><div class="fs-3 fw-bold" t-esc="k.called_back" />
+                        <div class="text-muted small"><t t-esc="k.called_back_pct" />% of missed</div></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="card p-3 h-100">
+                            <h5>Calls made <small class="text-muted fw-normal">attempted → connected → answered / missed → reached later</small></h5>
+                            <PbxSankey t-if="state.data.outbound.nodes.length" data="state.data.outbound" height="360" onNodeClick.bind="openNode" />
+                            <div t-else="" class="text-muted p-4">No calls made in this period.</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="card p-3 h-100">
+                            <h5>Customers calling in <small class="text-muted fw-normal">answered / missed → called back</small></h5>
+                            <PbxSankey t-if="state.data.inbound.nodes.length" data="state.data.inbound" height="240" onNodeClick.bind="openNode" />
+                            <div t-else="" class="text-muted p-4">No incoming calls in this period.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card p-3 mt-3">
+                    <h5>Per telecaller <small class="text-muted fw-normal">click a name to show only that telecaller</small></h5>
+                    <table class="table table-sm table-hover mb-1">
+                        <thead>
+                            <tr>
+                                <th>Telecaller</th>
+                                <th class="text-end">Attempted</th><th class="text-end">Numbers</th>
+                                <th class="text-end">Connected</th><th class="text-end">Answered</th>
+                                <th class="text-end">Answer rate</th><th class="text-end">Talk time</th>
+                                <th class="text-end">Avg talk</th><th class="text-end">Called in</th>
+                                <th class="text-end">Missed</th><th class="text-end">Called back</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="state.data.rows" t-as="r" t-key="r.user_id" class="cursor-pointer"
+                                t-attf-class="#{state.userId === r.user_id ? 'table-active' : ''}"
+                                t-on-click="() => this.pickUser(r.user_id)">
+                                <td t-esc="r.name" />
+                                <td class="text-end fw-bold" t-esc="r.attempted" />
+                                <td class="text-end" t-esc="r.unique_numbers" />
+                                <td class="text-end" t-esc="r.connected" />
+                                <td class="text-end text-success fw-bold" t-esc="r.answered" />
+                                <td class="text-end"><t t-esc="r.answer_rate" />%</td>
+                                <td class="text-end" t-esc="fmt(r.talk)" />
+                                <td class="text-end" t-esc="fmt(r.avg_talk)" />
+                                <td class="text-end" t-esc="r.received" />
+                                <td class="text-end text-danger" t-esc="r.missed" />
+                                <td class="text-end" t-esc="r.called_back" />
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="text-muted small">
+                        Each real call counted once: <t t-esc="state.data.legs_excluded" /> agent legs / duplicate
+                        records (the Odoo phone ringing for click-to-call, and the Odoo phone's copy of a PBX call)
+                        are left out.
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

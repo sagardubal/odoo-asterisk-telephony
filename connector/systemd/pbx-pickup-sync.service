@@ -1,0 +1,20 @@
+[Unit]
+Description=PBX call pickup groups from Odoo 
+After=asterisk.service pbx-connector.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/pbx-connector/bin/pbx-pickup-sync
+TimeoutStartSec=60
+
+# --- hardening ---
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/spool/pbx-connector /etc/asterisk /var/run/asterisk

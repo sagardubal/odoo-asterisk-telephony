@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_pa_audio_list" model="ir.ui.view">
+        <field name="name">pbx.pa.audio.list</field>
+        <field name="model">pbx.pa.audio</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="kind" widget="badge" />
+                <field name="source" />
+                <field name="tts_lang" optional="show" invisible="source != 'tts'" />
+                <field name="filename" optional="show" />
+                <field name="duration" optional="show" />
+                <field name="schedule_count" string="Schedules" optional="show" />
+                <button name="action_play_now" type="object" string="Play now" icon="fa-play" />
+            </list>
+        </field>
+    </record>
+
+    <record id="pbx_pa_audio_form" model="ir.ui.view">
+        <field name="name">pbx.pa.audio.form</field>
+        <field name="model">pbx.pa.audio</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_play_now" type="object" string="Play now" class="btn-primary" icon="fa-play" />
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_schedules" type="object" class="oe_stat_button" icon="fa-clock-o">
+                            <field name="schedule_count" widget="statinfo" string="Schedules" />
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active" />
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Lunch break start" /></h1></div>
+                    <group>
+                        <group>
+                            <field name="kind" widget="radio" options="{'horizontal': true}" />
+                            <field name="source" widget="radio" options="{'horizontal': true}" />
+                            <field name="active" invisible="1" />
+                        </group>
+                        <group>
+                            <field name="duration" invisible="not duration" />
+                            <field name="checksum" groups="base.group_no_one" />
+                        </group>
+                    </group>
+                    <group invisible="source != 'file'">
+                        <field name="data" filename="filename" widget="binary" />
+                        <field name="filename" invisible="1" />
+                    </group>
+                    <group invisible="source != 'local'">
+                        <field name="local_path" placeholder="/media/ab/Music/Focus Music" />
+                    </group>
+                    <group invisible="source != 'tts'">
+                        <field name="tts_text" placeholder="Attention please. Lunch break starts now and ends at 1:30." />
+                        <field name="tts_lang" />
+                        <field name="tts_voice" placeholder="empty = the Pi's default voice" />
+                    </group>
+                    <field name="notes" placeholder="Notes" />
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_pa_audio_search" model="ir.ui.view">
+        <field name="name">pbx.pa.audio.search</field>
+        <field name="model">pbx.pa.audio</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <filter name="music" string="Music" domain="[('kind', '=', 'music')]" />
+                <filter name="announcement" string="Announcements" domain="[('kind', '=', 'announcement')]" />
+                <filter name="chime" string="Chimes" domain="[('kind', '=', 'chime')]" />
+                <separator />
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_kind" string="Type" context="{'group_by': 'kind'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pbx_pa_audio" model="ir.actions.act_window">
+        <field name="name">Audio library</field>
+        <field name="res_model">pbx.pa.audio</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a song, a chime or an announcement</p>
+            <p>Upload an audio file (MP3, WAV, OGG...) or type a text the PA speaks.</p>
+        </field>
+    </record>
+</odoo>

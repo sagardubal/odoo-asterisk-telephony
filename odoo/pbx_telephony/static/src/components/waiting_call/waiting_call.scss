@@ -1,0 +1,17 @@
+.o_pbx_waiting_call {
+    right: 16px;
+    bottom: 380px;
+    width: 300px;
+    z-index: 1060;
+    .o_pbx_waiting_icon {
+        animation: o_pbx_waiting_pulse 1s ease-in-out infinite alternate;
+    }
+}
+@keyframes o_pbx_waiting_pulse {
+    from {
+        opacity: 0.4;
+    }
+    to {
+        opacity: 1;
+    }
+}

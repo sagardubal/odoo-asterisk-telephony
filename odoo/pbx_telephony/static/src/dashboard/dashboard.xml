@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.Dashboard">
+        <div class="o_pbx_dashboard o_action h-100 overflow-auto bg-view p-3">
+            <div class="d-flex align-items-center mb-3 gap-2 flex-wrap">
+                <h2 class="me-3 mb-0">Telephony</h2>
+                <div class="btn-group">
+                    <t t-foreach="periods" t-as="p" t-key="p[0]">
+                        <button
+                            t-attf-class="btn btn-sm #{state.period === p[0] ? 'btn-primary' : 'btn-secondary'}"
+                            t-on-click="() => this.setPeriod(p[0])"
+                            t-esc="p[1]"
+                        />
+                    </t>
+                </div>
+                <span class="text-muted small ms-2" t-if="state.data and !state.data.is_manager">
+                    Your calls only
+                </span>
+            </div>
+            <!-- crossfilter chips (click a chart or a row to add one) -->
+            <div class="o_pbx_filters d-flex align-items-center flex-wrap gap-2 mb-3" t-if="state.data">
+                <span class="text-muted small">
+                    <i class="fa fa-filter me-1" />
+                    <t t-if="chips.length">Filtered by</t>
+                    <t t-else="">Click a bar, slice or row to filter the whole page</t>
+                </span>
+                <span t-foreach="chips" t-as="chip" t-key="chip.key"
+                      class="badge rounded-pill text-bg-primary fs-6 fw-normal d-inline-flex align-items-center gap-1">
+                    <t t-esc="chip.label" />
+                    <i class="fa fa-times cursor-pointer" title="Remove"
+                       t-on-click="() => this.removeFilter(chip.key)" />
+                </span>
+                <button t-if="chips.length" class="btn btn-sm btn-link" t-on-click="clearFilters">Clear all</button>
+                <button class="btn btn-sm btn-secondary ms-auto" t-on-click="() => this.openCalls(false)">
+                    <i class="fa fa-list me-1" />Open calls (<t t-esc="totalCalls" />)
+                </button>
+            </div>
+            <t t-if="state.data">
+                <div class="o_pbx_tiles d-grid gap-2 mb-4">
+                    <t t-foreach="tiles" t-as="tile" t-key="tile_index">
+                        <div
+                            t-attf-class="card p-2 #{tile.warn ? 'border-warning' : ''} #{tile.filter ? 'cursor-pointer' : ''}"
+                            t-on-click="() => tile.filter and this.openCalls(tile.filter)"
+                        >
+                            <div class="text-muted small" t-esc="tile.label" />
+                            <div class="fs-3 fw-bold" t-esc="tile.value" />
+                        </div>
+                    </t>
+                </div>
+                <!-- charts: a click filters the whole page -->
+                <div class="row g-3 mb-4 o_pbx_charts">
+                    <div class="col-xl-8">
+                        <div class="card p-3 h-100">
+                            <h5 t-esc="state.data.charts.hourly ? 'Calls by hour' : 'Calls per day'" />
+                            <PbxChart config="trendChart" onClick.bind="onTrendClick" height="280" />
+                        </div>
+                    </div>
+                    <div class="col-xl-4">
+                        <div class="card p-3 h-100">
+                            <h5>Call results</h5>
+                            <PbxChart config="resultsChart" onClick.bind="onResultClick" height="280" />
+                        </div>
+                    </div>
+                    <div class="col-xl-4">
+                        <div class="card p-3 h-100">
+                            <h5>Busiest hours</h5>
+                            <PbxChart config="hoursChart" onClick.bind="onHourClick" height="260" />
+                        </div>
+                    </div>
+                    <div class="col-xl-4">
+                        <div class="card p-3 h-100">
+                            <h5>Departments</h5>
+                            <PbxChart config="departmentsChart" onClick.bind="onDepartmentClick" height="260" />
+                        </div>
+                    </div>
+                    <div class="col-xl-4">
+                        <div class="card p-3 h-100">
+                            <h5>Top agents by talk time</h5>
+                            <PbxChart config="agentsChart" onClick.bind="onAgentClick" height="260" />
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <h5>Calls per agent</h5>
+                        <table class="table table-sm">
+                            <thead><tr>
+                                <th>Agent</th><th class="text-end">In</th><th class="text-end">Out</th>
+                                <th class="text-end">Answered</th><th class="text-end">Missed</th><th class="text-end">Talk</th><th />
+                            </tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.agents" t-as="a" t-key="a.user_id"
+                                    class="cursor-pointer"
+                                    t-on-click="() => this.filterRow('user_id', a.user_id, a.name)">
+                                    <td t-esc="a.name" />
+                                    <td class="text-end" t-esc="a.inbound" />
+                                    <td class="text-end" t-esc="a.outbound" />
+                                    <td class="text-end" t-esc="a.answered" />
+                                    <td class="text-end" t-esc="a.missed" />
+                                    <td class="text-end" t-esc="fmtSeconds(a.talk)" />
+                                    <td class="text-end"><i class="fa fa-external-link text-muted" title="Open these calls"
+                                        t-on-click.stop="() => this.openCalls(false, [['user_id', '=', a.user_id]])" /></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-12">
+                        <h5>DID usage</h5>
+                        <table class="table table-sm o_pbx_did_usage">
+                            <thead>
+                                <tr>
+                                    <th>DID</th>
+                                    <th class="text-end">In</th><th class="text-end">In time</th>
+                                    <th class="text-end">Out</th><th class="text-end">Out time</th>
+                                    <th class="text-end">Total</th><th class="text-end">Total time</th><th />
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.data.dids" t-as="d" t-key="d.did_id"
+                                    t-attf-class="cursor-pointer #{d.state !== 'active' ? 'table-warning' : ''}"
+                                    t-on-click="() => this.filterRow('did_id', d.did_id, d.name)">
+                                    <td><t t-esc="d.name" /><span t-if="d.state !== 'active'" class="small text-muted"> (<t t-esc="d.state" />)</span></td>
+                                    <td class="text-end" t-esc="d.in_calls" />
+                                    <td class="text-end" t-esc="fmtSeconds(d.in_talk)" />
+                                    <td class="text-end" t-esc="d.out_calls" />
+                                    <td class="text-end" t-esc="fmtSeconds(d.out_talk)" />
+                                    <td class="text-end fw-bold" t-esc="d.calls" />
+                                    <td class="text-end fw-bold" t-esc="fmtSeconds(d.talk)" />
+                                    <td class="text-end"><i class="fa fa-external-link text-muted" title="Open these calls"
+                                        t-on-click.stop="() => this.openCalls(false, [['pbx_did_id', '=', d.did_id]])" /></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <h5 class="mt-3">Calls by department</h5>
+                        <table class="table table-sm o_pbx_department_usage">
+                            <thead>
+                                <tr>
+                                    <th>Department</th>
+                                    <th class="text-end" title="Inbound + outbound">External</th>
+                                    <th class="text-end">In</th><th class="text-end">Out</th>
+                                    <th class="text-end">Ext. time</th>
+                                    <th class="text-end" title="Between colleagues">Internal</th>
+                                    <th class="text-end">Int. time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.data.departments" t-as="tm" t-key="tm.department_id" class="cursor-pointer"
+                                    t-on-click="() => this.addFilters([this.departmentFilter(tm)])">
+                                    <td t-esc="tm.name" />
+                                    <td class="text-end fw-bold" t-esc="tm.external" />
+                                    <td class="text-end" t-esc="tm.inbound" />
+                                    <td class="text-end" t-esc="tm.outbound" />
+                                    <td class="text-end" t-esc="fmtSeconds(tm.external_talk)" />
+                                    <td class="text-end fw-bold" t-esc="tm.internal" />
+                                    <td class="text-end" t-esc="fmtSeconds(tm.internal_talk)" />
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-lg-6">
+                        <h5>Top callers</h5>
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr t-foreach="state.data.top_callers" t-as="c" t-key="c_index" class="cursor-pointer"
+                                    t-on-click="() => this.filterRow('phone', c.phone, c.partner or c.phone)">
+                                    <td t-esc="c.phone" />
+                                    <td t-esc="c.partner" />
+                                    <td class="text-end" t-esc="c.calls" />
+                                    <td class="text-end"><i class="fa fa-external-link text-muted" title="Open these calls"
+                                        t-on-click.stop="() => this.openCalls(false, [['phone_number', '=', c.phone]])" /></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-lg-6">
+                        <h5>Chat groups &amp; conference rooms</h5>
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr t-foreach="state.data.numbers" t-as="n" t-key="n.number">
+                                    <td t-esc="n.number" />
+                                    <td t-esc="n.name" />
+                                    <td class="text-muted" t-esc="n.kind" />
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-lg-6">
+                        <h5>By line</h5>
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr t-foreach="state.data.lines" t-as="l" t-key="l.line" class="cursor-pointer"
+                                    t-on-click="() => this.filterRow('line', l.line, l.line)">
+                                    <td t-esc="l.line" />
+                                    <td class="text-end" t-esc="l.calls" />
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

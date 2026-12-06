@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_chat_group_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.chat_group.list</field>
+        <field name="model">pbx.telephony.chat_group</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="number" />
+                <field name="name" />
+                <field name="user_ids" widget="many2many_tags_avatar" />
+                <field name="member_extensions" optional="show" />
+                <field name="channel_id" optional="hide" />
+            </list>
+        </field>
+    </record>
+    <record id="pbx_chat_group_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.chat_group.form</field>
+        <field name="model">pbx.telephony.chat_group</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active" />
+                    <group>
+                        <group>
+                            <field name="number" placeholder="700-799" />
+                            <field name="name" placeholder="Sales" />
+                            <field name="team_id" />
+                            <field name="active" invisible="1" />
+                        </group>
+                        <group>
+                            <field name="channel_id" />
+                            <field name="member_extensions" />
+                        </group>
+                    </group>
+                    <field name="user_ids" widget="many2many_tags_avatar" />
+                    <div class="text-muted small mt-2">
+                        A text message to this number from a member's desk phone /
+                        Linphone is posted in the Discuss channel and sent to every
+                        other member's phone as "[Group] Name: text". Non-members get
+                        an automatic reply. Files stay in Odoo.
+                    </div>
+                    <field name="notes" placeholder="Notes" />
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="pbx_chat_group_action" model="ir.actions.act_window">
+        <field name="name">Chat Groups</field>
+        <field name="res_model">pbx.telephony.chat_group</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="pbx_conference_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.conference.list</field>
+        <field name="model">pbx.telephony.conference</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="number" />
+                <field name="name" />
+                <field name="in_directory" />
+                <field name="notes" />
+            </list>
+        </field>
+    </record>
+    <record id="pbx_conference_action" model="ir.actions.act_window">
+        <field name="name">Conference Rooms</field>
+        <field name="res_model">pbx.telephony.conference</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="pbx_sip_message_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.sip_message.list</field>
+        <field name="model">pbx.telephony.sip_message</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="state in ('failed', 'expired', 'rejected')" decoration-muted="state == 'sent'">
+                <field name="create_date" />
+                <field name="direction" />
+                <field name="from_ext" />
+                <field name="from_name" />
+                <field name="to_ext" />
+                <field name="group_id" />
+                <field name="text" />
+                <field name="state" />
+                <field name="attempts" optional="show" />
+                <field name="next_try" optional="hide" />
+                <field name="expires_at" optional="hide" />
+                <field name="last_error" optional="show" />
+            </list>
+        </field>
+    </record>
+    <record id="pbx_sip_message_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.sip_message.search</field>
+        <field name="model">pbx.telephony.sip_message</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="from_ext" />
+                <field name="to_ext" />
+                <field name="text" />
+                <filter name="queued" string="Waiting for phone" domain="[('state', '=', 'queued')]" />
+                <filter name="problems" string="Expired / failed / rejected" domain="[('state', 'in', ('expired', 'failed', 'rejected'))]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}" />
+                    <filter name="group_to" string="To" context="{'group_by': 'to_ext'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="pbx_sip_message_action" model="ir.actions.act_window">
+        <field name="name">SIP Messages</field>
+        <field name="res_model">pbx.telephony.sip_message</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

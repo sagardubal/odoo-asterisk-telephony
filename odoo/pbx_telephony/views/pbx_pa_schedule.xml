@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_pa_schedule_list" model="ir.ui.view">
+        <field name="name">pbx.pa.schedule.list</field>
+        <field name="model">pbx.pa.schedule</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not active">
+                <field name="active" widget="boolean_toggle" />
+                <field name="start_time" widget="float_time" />
+                <field name="name" />
+                <field name="kind" widget="badge" />
+                <field name="days_label" />
+                <field name="item_ids" widget="many2many_tags" />
+                <field name="duration_minutes" optional="show" invisible="kind != 'music'" />
+                <field name="device_ids" widget="many2many_tags" optional="show" />
+                <field name="next_run" optional="show" />
+                <button name="action_run_now" type="object" string="Run now" icon="fa-play" />
+            </list>
+        </field>
+    </record>
+
+    <record id="pbx_pa_schedule_form" model="ir.ui.view">
+        <field name="name">pbx.pa.schedule.form</field>
+        <field name="model">pbx.pa.schedule</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_run_now" type="object" string="Run now" class="btn-primary" icon="fa-play" />
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Off" bg_color="text-bg-danger" invisible="active" />
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Tea break start" /></h1></div>
+                    <group>
+                        <group string="When">
+                            <field name="start_time" widget="float_time" />
+                            <label for="mon" string="Days" />
+                            <div class="d-flex flex-wrap gap-2">
+                                <span><field name="mon" nolabel="1" /> Mon</span>
+                                <span><field name="tue" nolabel="1" /> Tue</span>
+                                <span><field name="wed" nolabel="1" /> Wed</span>
+                                <span><field name="thu" nolabel="1" /> Thu</span>
+                                <span><field name="fri" nolabel="1" /> Fri</span>
+                                <span><field name="sat" nolabel="1" /> Sat</span>
+                                <span><field name="sun" nolabel="1" /> Sun</span>
+                            </div>
+                            <field name="date_from" />
+                            <field name="date_to" />
+                            <field name="next_run" />
+                            <field name="active" widget="boolean_toggle" string="On" />
+                        </group>
+                        <group string="What">
+                            <field name="kind" widget="radio" options="{'horizontal': true}" />
+                            <field name="chime_id" invisible="kind != 'announcement'" />
+                            <field name="item_ids" widget="many2many_tags" />
+                            <field name="repeat" invisible="kind != 'announcement'" />
+                            <field name="duration_minutes" invisible="kind != 'music'" />
+                            <field name="shuffle" invisible="kind != 'music'" />
+                            <field name="volume" />
+                            <field name="device_ids" widget="many2many_tags" placeholder="All players" />
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_pa_schedule_calendar" model="ir.ui.view">
+        <field name="name">pbx.pa.schedule.search</field>
+        <field name="model">pbx.pa.schedule</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="item_ids" />
+                <filter name="announcement" string="Announcements" domain="[('kind', '=', 'announcement')]" />
+                <filter name="music" string="Music" domain="[('kind', '=', 'music')]" />
+                <separator />
+                <filter name="off" string="Off" domain="[('active', '=', False)]" />
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pbx_pa_schedule" model="ir.actions.act_window">
+        <field name="name">Schedule</field>
+        <field name="res_model">pbx.pa.schedule</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan the day's announcements and music</p>
+            <p>e.g. 11:00 Mon-Sat: chime + "Tea break starts"; 13:00-13:30: lunch playlist.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,8 @@
+# Dummy credentials used only by unit tests.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "test fixtures"
+paths = ['''(connector|odoo/pbx_telephony)/tests/''']
+regexes = ['''(pbxsecret[0-9a-z]+|LogSecret123456|TopSecret123456|oldsecret12345)''']

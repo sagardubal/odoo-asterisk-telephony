@@ -1,0 +1,340 @@
+; pbx-connector configuration. Every key is listed with its default or an
+; example value. All values below are dummies: replace them.
+;
+; /etc/pbx-connector.ini      (root:root 0600)  full config of the service
+; /etc/pbx-connector-agi.ini  (root:asterisk 0640)  copy ONLY [odoo],
+;   [routing], [notify], [dialcodes] and [board] there: the AGI scripts
+;   run as the asterisk user and must not see the other secrets.
+; Environment overrides: PBX_CONNECTOR_INI (service), PBX_CONNECTOR_AGI_INI (AGI).
+
+[odoo]
+; Base URL of the Odoo server (no trailing slash).
+base_url = https://odoo.example.com
+; = Odoo system parameter pbx_telephony.route_token (Settings > Telephony).
+token = CHANGE_ME
+; Routing lookup timeout in milliseconds (the dialplan must never wait long).
+route_timeout_ms = 800
+; Timeout in seconds of call-event posts and directory fetches.
+event_timeout = 10
+; Verify the Odoo TLS certificate. Keep true.
+verify_tls = true
+
+[routing]
+; Used when Odoo is unreachable or answers garbage: a ring group or queue
+; whose own no-answer destination is vm-fallback,s,1. Never a single desk.
+default_queue = 400
+; Mailbox of [vm-fallback] when nobody answers. Empty = 490, "off" = hang up.
+voicemail_box = 490
+; Browser (WebRTC) extensions: 99<desk>[x]. The first group is the desk.
+browser_ext_regex = ^99(\d{3})\d?$
+; Analog desk extensions behind an analog gateway, and the offset to the
+; desk number (301 -> 101). Empty analog_ext_regex = no analog mapping.
+analog_ext_regex = ^3\d\d$
+analog_offset = 200
+; Caller ID format the carrier wants: e164 (+15550100123) | e164_noplus
+; (15550100123) | national (0 + number without the country code)
+cid_format = e164_noplus
+; Country calling code of this PBX, digits only (44, 91, 1 ...). Used by
+; cid_format = national and by "forward to mobile": a number in this country
+; is dialled as 0<national number>, any other as 00<international number>.
+; Empty = always dial 00<international number>.
+default_country_code =
+; Which mobile numbers "forward to mobile" and ring modes accept, as a regex
+; on digits without "+". Default = any E.164 number. India only: ^91[6-9]\d{9}$
+forward_number_regex = ^[1-9]\d{7,14}$
+; Record inbound calls on the owner leg unless FreePBX already records them.
+record_owner_leg = yes
+
+[cdr]
+; Reads the FreePBX CDR database (read-only user) and posts call events to Odoo.
+enabled = true
+mysql_bin = /usr/bin/mysql
+db_host = localhost
+db_port = 3306
+; GRANT SELECT ON asteriskcdrdb.cdr TO 'pbxcdr'@'localhost';
+db_user = pbxcdr
+db_password = CHANGE_ME
+db_name = asteriskcdrdb
+db_table = cdr
+; Seconds between polls.
+poll_seconds = 10
+; Seconds a call must be quiet in the CDR before it is posted.
+settle_seconds = 120
+; How far back the first poll looks.
+lookback_hours = 6
+; Time zone of CDR "calldate" (IANA name). Events go to Odoo in UTC.
+timezone = UTC
+; Channel names that are trunks. Group "trunk" = the trunk name, group
+; "dahdi" = a DAHDI channel (analog trunk).
+trunk_channel_regex = ^(?:PJSIP|SIP|IAX2)/(?P<trunk>trunk1|gsm-gw|GSM[\w]*)-|^(?P<dahdi>DAHDI)/
+; Trunk name used for DAHDI channels.
+dahdi_trunk = analog-gw
+; Name of the analog gateway trunk. Empty = no analog gateway.
+matrix_trunk = analog-gw
+; Channel names that are extensions (group "ext" or "lext").
+endpoint_regex = ^(?:PJSIP|SIP)/(?P<ext>\d{2,8})-|^Local/(?P<lext>\d{2,8})@
+
+[state]
+; Directory for the connector state files.
+dir = /var/lib/pbx-connector
+
+[recordings]
+; HTTP API of the connector: recordings, click-to-call, extension push,
+; status, TTS. Every request needs a client IP in allowed_ips and a secret.
+; The port speaks plain HTTP (no TLS). Default bind = 127.0.0.1 (this host
+; only). To let Odoo reach it, bind to a LAN or VPN address, or keep 127.0.0.1
+; and put a TLS reverse proxy in front (see docs/connector/HTTP-API.md).
+; Never 0.0.0.0 on a public interface.
+bind = 127.0.0.1
+port = 8765
+; Two DIFFERENT secrets, each at least 32 random characters
+; (e.g. `openssl rand -base64 36`). Empty = that function refuses everything.
+;
+; secret = signs recording URLs (HMAC). = Odoo Settings > Telephony >
+; PBX connector > Recording signing secret. It never travels as a header.
+secret = CHANGE_ME_SIGNING
+; admin_token = header X-PBX-Connector-Token for /c2c, /tts and /pbx/*.
+; = Odoo Settings > Telephony > PBX connector > Connector token.
+admin_token = CHANGE_ME_ADMIN
+; The Odoo server address(es), comma separated: exact IPs or CIDR ranges
+; (192.0.2.20, 10.0.8.0/24). Empty = nobody is allowed. Behind a reverse
+; proxy the connector sees the proxy address: list that address.
+allowed_ips = 192.0.2.20
+; Failed token or signature checks allowed per source IP in fail_window
+; seconds. More = HTTP 429 until the oldest failure leaves the window.
+; In memory only (a restart clears it). 0 = off.
+fail_limit = 10
+fail_window = 300
+; Maximum lifetime in seconds of a signed recording URL.
+max_ttl = 300
+; Call recordings (monitor) directory.
+monitor_dir = /var/spool/asterisk/monitor
+; Voicemail messages are served as the call's recording from here, only for
+; the boxes listed ("490" or "490@context"; empty = [routing] voicemail_box).
+voicemail_dir = /var/spool/asterisk/voicemail
+voicemail_boxes =
+
+[messaging]
+; SIP MESSAGE <-> Odoo Discuss bridge. Needs the [messages] dialplan context
+; (see ASTERISK-CONTRACT.md) and the AMI user below.
+enabled = false
+spool_dir = /var/spool/pbx-connector/messages
+directory_cache = /var/spool/pbx-connector/directory.json
+; Seconds between polls of the Odoo outbox.
+poll_seconds = 2
+; SIP domain used in message URIs.
+sip_domain = pbx.example.com
+; Desk extensions that may use the bridge.
+desk_ext_regex = ^(1\d\d)$
+
+[ami]
+; Asterisk Manager Interface. /etc/asterisk/manager_custom.conf:
+;   [pbxconnector]
+;   secret = <random>
+;   deny = 0.0.0.0/0.0.0.0
+;   permit = 127.0.0.1/255.255.255.255
+;   read = system,reporting,call,user
+;   write = system,message,originate
+;     (system is needed only for PJSIPShowContacts: Asterisk 22 lists its privilege as system,all;
+;      message = MessageSend, originate = Originate. Do not add command.)
+host = 127.0.0.1
+port = 5038
+user = pbxconnector
+secret = CHANGE_ME
+
+[c2c]
+; Click-to-call: ring the desk device first, then the customer.
+; Dialplan context that bridges the two legs (see ASTERISK-CONTRACT.md).
+context = c2c
+; Seconds to ring the desk device, and then the customer.
+desk_timeout = 30
+customer_timeout = 60
+; Seconds a connected call may last before the connector stops waiting.
+max_call = 7200
+; true = a mobile leg must press 1 before the customer is dialled.
+mobile_confirm = false
+; Announcement text to speech (offline flite + sox), cached as 8 kHz WAV files.
+tts_voice = slt
+tts_dir = /var/lib/asterisk/sounds/tts
+flite = /usr/bin/flite
+sox = /usr/bin/sox
+
+[fwdsync]
+; Per-number forwarding from Odoo into AstDB (bin/pbx-fwd-sync).
+; Only DIDs that start with this prefix set an outgoing caller ID per
+; extension (AstDB PBX/outcid/<ext>). Empty = every DID.
+outcid_did_prefix =
+
+[ldap]
+; Phone directory published from Odoo into OpenLDAP (run
+; directory/install-slapd.sh first).
+enabled = false
+uri = ldapi:///
+base_dn = dc=example,dc=com
+; Minutes between syncs.
+sync_minutes = 15
+; Refuse a sync that would delete more than this percentage of the entries.
+max_shrink_pct = 50
+; Extra directory entries, one "code = label" per line:
+; extra_codes =
+;     521 = Pantry bell
+
+[pbxadmin]
+; Odoo is the master for extensions: Odoo pushes create / rename / password /
+; disable / delete through POST /pbx/extensions (same port, token and
+; allowed_ips as [recordings]). Keep off until `pbx-connector pbx-extensions`
+; lists the extensions on this box.
+enabled = false
+php_bin = /usr/bin/php
+; Empty = <install dir>/bin/pbx-ext.php
+ext_helper =
+fwconsole_bin = /usr/sbin/fwconsole
+asterisk_bin = /usr/sbin/asterisk
+; The service is sandboxed (read-only /etc). FreePBX writes all over
+; /etc/asterisk, so the PHP helper and fwconsole run through this wrapper.
+admin_wrapper = systemd-run --quiet --wait --pipe --collect
+; Seconds without a new change before the one `fwconsole reload`.
+reload_debounce = 3
+; Dialplan context for SIP MESSAGE from new desk extensions.
+desk_message_context = messages
+desk_max_contacts = 3
+browser_max_contacts = 1
+; Extra sip settings of new browser (WebRTC) extensions. qualifyfreq=0: no
+; qualify on browser phones (background tabs miss it); the WebSocket closing
+; removes the contact. direct_media=no is added unless you name direct_media.
+browser_settings = webrtc=yes, direct_media=no, qualifyfreq=0
+; Extra sip settings of new desk / softphone (PJSIP) extensions.
+desk_settings = direct_media=no
+; Recording mode of new extensions: force | yes | dontcare | no | never
+recording = force
+; File with the directory reader password, handed to Odoo for phone setup.
+ldap_reader_file = /root/pbx-ldap-reader.txt
+
+[status]
+; Trunk AORs (qualify) shown on the Odoo phone board and in health alerts.
+trunks = trunk1, analog-gw
+; Outbound registration of a GSM gateway link (pjsip_custom.conf).
+gsm_registration = gsm-gateway-reg
+
+[health]
+spool_path = /var/spool/asterisk
+; FreePBX security log (logger: fail2ban => security).
+security_log = /var/log/asterisk/fail2ban
+fail2ban_bin = /usr/bin/fail2ban-client
+
+[notify]
+; Signed notification webhook used by the watchdogs and by dial codes.
+; The connector POSTs {kind, title, body, target, reference} with the headers
+;   X-PBX-Timestamp: <unix seconds>
+;   X-PBX-Signature: sha256=HMAC-SHA256(secret, "<timestamp>.<raw body>")
+; and expects {"sent": true|false, "reason": "..."}. The receiver maps the
+; target key to recipients; the connector never sends a phone number.
+url = https://notify.example.com/inbound
+secret =
+timeout = 6
+verify_tls = true
+
+[dialcodes]
+; A short number dialled on any office phone sends a message. Both [notify]
+; and [dialcodes] go in BOTH ini files (the AGI reads the AGI ini).
+; code = target key | message | allowed caller extensions (empty = all) | boards
+; target "-" = no webhook (boards only). Placeholders: {name} {ext} {time} {date} {code}
+; 501 = gate-alerts | Visitor at gate - {name} (ext {ext}), {time} | 105,305 | reception
+; 511 = - | Tea - {name} (ext {ext}) | | pantry
+
+[board]
+; Staff boards: dial-code messages on a screen (a kiosk browser opens
+; http://192.0.2.10:8780/board/<name>). Served by the service; the AGI only
+; needs spool_dir and the [board:<name>] sections.
+enabled = false
+bind = 192.0.2.10
+port = 8780
+; CIDRs / IPs that may open the boards.
+allowed_ips = 10.0.0.0/16
+; Optional page key: then open /board/<name>?k=<key>
+key =
+spool_dir = /var/spool/pbx-connector/board
+late_minutes = 10
+auto_clear_minutes = 60
+remind_minutes = 3
+retention_days = 30
+
+[board:pantry]
+title = Pantry
+
+[board:reception]
+title = Reception
+
+[botcall]
+; Optional: let an external AI voice bot (or any trusted client) start an
+; outbound call. Off while bind is empty. POST /botcall/call on bind:[recordings] port,
+; header X-PBX-Token = AstDB key PBX/botcall_token, client IP in allowed_ips.
+; Body {"call_id": "<uuid4>", "number": "+15550100123"}. See ASTERISK-CONTRACT.md.
+bind =
+allowed_ips =
+; Where the call result is POSTed ({"call_id", "result"}; same token header).
+result_url =
+; Number (digits, E.164 without +) called when the request has no number.
+fixed_number =
+; Allow numbers other than fixed_number (rate limited below).
+allow_other_numbers = false
+; Trunk, number prefix and caller ID of the outbound leg.
+trunk = carrier
+dial_prefix =
+cid =
+; Context of your own dialplan that runs when the callee answers (exten "out").
+context = botcall-voice
+ring_timeout = 40
+per_hour = 6
+per_day = 30
+per_number = 3
+asterisk_bin = /usr/sbin/asterisk
+
+[pbxwatch]
+; Health watchdog (bin/pbx-watch, timer pbx-watch.timer, every minute).
+; Alerts go through [notify] to the target keys below.
+enabled = no
+; One or more notify target keys, comma separated.
+target = pbx-alerts
+; Trunk AORs that must have an Avail contact.
+trunks = trunk1
+; Outbound registrations that must be Registered.
+registrations =
+; Minimum number of phones online.
+min_phones = 20
+disk_min_free_pct = 10
+; A check alerts after this many failed runs in a row.
+fail_after = 2
+repeat_minutes = 60
+; A heartbeat goes to the webhook every N minutes (the receiver alerts when it stops).
+heartbeat_minutes = 2
+call_window_minutes = 15
+call_min_refused = 5
+public_ip_urls = https://api.ipify.org, https://ifconfig.me/ip
+; alert | switch
+external_ip_action = alert
+; Hours; 0 = no off-site backup check (marker file /var/backups/pbx/last-offsite-ok).
+backup_max_age_hours = 0
+
+[gatewaywatch]
+; Gateway watchdog (bin/pbx-gateway-watch, timer pbx-gateway-watch.timer).
+; No phone on a gateway answering for down_checks minutes -> restart it
+; through its web UI (if it pings; at most once per cooldown) and send one
+; alert; a "back" alert when phones answer again.
+enabled = no
+auto_reboot = yes
+target = gateway-alerts
+down_checks = 3
+reboot_cooldown_minutes = 30
+
+; [gateway:unit1]
+; FXS gateway (Dinstar) managed by pbx-connector (gateway.py).
+; host = 10.0.9.2
+; user = admin
+; password = CHANGE_ME
+; The gateway's certificate is self-signed, so it is not verified: keep the gateway on an isolated
+; management VLAN that only the PBX reaches, and pin its certificate:
+;   openssl s_client -connect 10.0.9.2:443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+; gateway_cert_sha256 = <the 64 hex digits, colons allowed>
+; TLS 1.2 or newer is required. Only for old firmware that speaks TLS 1.0/1.1 (weak: isolated VLAN only):
+; gateway_legacy_tls = yes

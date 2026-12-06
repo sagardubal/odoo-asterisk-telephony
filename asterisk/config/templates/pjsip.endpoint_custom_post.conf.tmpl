@@ -1,0 +1,15 @@
+; Carrier endpoint. Calls from the carrier enter context from-trunk (see extensions_custom.conf).
+[${PBX_TRUNK_NAME}]
+type=endpoint
+transport=transport-${PBX_TRUNK_NAME}
+context=from-trunk
+disallow=all
+allow=alaw,ulaw
+aors=${PBX_TRUNK_NAME}
+outbound_auth=${PBX_TRUNK_NAME}-auth
+from_user=${PBX_TRUNK_USER}
+direct_media=no
+rtp_symmetric=yes
+force_rport=yes
+rewrite_contact=yes
+dtmf_mode=rfc4733

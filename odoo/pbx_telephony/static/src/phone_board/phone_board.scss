@@ -1,0 +1,12 @@
+.o_pbx_phone_board {
+    .o_pbx_board_card {
+        width: 190px;
+        min-height: 96px;
+        &:hover {
+            box-shadow: 0 0 0 2px var(--primary, #71639e);
+        }
+    }
+    .o_pbx_trunk {
+        min-width: 150px;
+    }
+}

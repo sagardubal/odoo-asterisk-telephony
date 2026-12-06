@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="action_report_linphone_setup" model="ir.actions.report">
+        <field name="name">Linphone setup</field>
+        <field name="model">pbx.telephony.provision.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">pbx_telephony.report_linphone_setup</field>
+        <field name="report_file">pbx_telephony.report_linphone_setup</field>
+        <field name="print_report_name">'Linphone setup %s' % object.extension_id.number</field>
+    </record>
+
+    <template id="report_linphone_setup">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Your phone: Linphone setup</h2>
+                        <table class="table table-borderless mt-3" style="width: 100%;">
+                            <tr>
+                                <td style="width: 55%; vertical-align: top;">
+                                    <p class="fs-4 mb-1"><strong t-esc="o.extension_id.assigned_to or o.extension_id.name" /></p>
+                                    <p class="fs-5">Extension <strong t-esc="o.extension_id.number" /></p>
+                                    <p class="mt-4 mb-1"><strong>Setup link</strong> (works
+                                        <t t-esc="o.max_downloads" /> times, until
+                                        <span t-field="o.expires_at" t-options="{'widget': 'datetime'}" />):</p>
+                                    <p style="word-break: break-all; font-family: monospace;" t-esc="o.url" />
+                                </td>
+                                <td style="width: 45%; text-align: center;">
+                                    <img t-if="o.qr_image" t-att-src="image_data_uri(o.qr_image)"
+                                         style="width: 260px; height: 260px;" alt="QR code" />
+                                </td>
+                            </tr>
+                        </table>
+                        <h4 class="mt-4">How to set it up</h4>
+                        <ol>
+                            <li>Install <strong>Linphone</strong>: on the computer from linphone.org, on the
+                                phone from the Play Store or App Store.</li>
+                            <li><strong>Mobile:</strong> open Linphone, in the assistant tap
+                                <em>Scan QR code</em> (or <em>Fetch remote configuration</em>).
+                                <strong>Desktop:</strong> Settings / Assistant →
+                                <em>Fetch remote configuration</em>.</li>
+                            <li>Scan the QR code above, or type the setup link.</li>
+                            <li>Linphone sets up your extension, the sound settings and the company
+                                phone book (search colleagues by name or number).</li>
+                            <li>Test: call 800 (conference room) or a colleague.</li>
+                        </ol>
+                        <p class="mt-4"><strong>Keep this page private.</strong> The link is your phone
+                            password. If you lose it or it stops working, ask your telephony manager for
+                            a new one; the old link then stops working.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

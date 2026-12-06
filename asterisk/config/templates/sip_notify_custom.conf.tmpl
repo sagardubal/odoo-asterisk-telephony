@@ -1,0 +1,8 @@
+; NOTIFY templates for Grandstream phones (Asterisk: "pjsip send notify <name> endpoint <ext>").
+; gs-resync: re-read config and re-subscribe BLF without a reboot or dropping a call.
+; gs-reboot: for phones that ignore a second check-sync.
+[gs-resync]
+Event=>check-sync;reboot=false
+
+[gs-reboot]
+Event=>check-sync;reboot=true

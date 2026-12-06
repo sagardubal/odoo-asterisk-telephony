@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.MyPhone">
+        <!-- overflow-* utilities (!important): Odoo's ".o_action_manager > .o_action"
+             rule sets overflow hidden, which beat the stylesheet and froze the
+             desktop page -->
+        <div t-attf-class="o_pbx_my_phone o_action h-100 #{isMobile ? 'o_pbx_mp_mobile overflow-hidden' : 'o_pbx_mp_desktop overflow-auto'}">
+            <!-- header -->
+            <div class="o_pbx_mp_header d-flex align-items-center gap-2 flex-wrap">
+                <h1 class="o_pbx_mp_title m-0">My Phone</h1>
+                <span class="flex-grow-1" />
+                <t t-call="pbx_telephony.MyPhone.ring" />
+                <button class="btn btn-link o_pbx_mp_icon_btn" t-on-click="refresh" title="Refresh" aria-label="Refresh">
+                    <i class="fa fa-refresh" />
+                </button>
+            </div>
+
+            <!-- DESKTOP: figures + three columns -->
+            <t t-if="!isMobile">
+                <div class="o_pbx_mp_kpis">
+                    <div t-foreach="kpis" t-as="k" t-key="k.label" class="o_pbx_mp_kpi">
+                        <span class="o_pbx_mp_kpi_label" t-esc="k.label" />
+                        <span t-attf-class="o_pbx_mp_kpi_value #{k.cls}" t-esc="k.value" />
+                    </div>
+                </div>
+                <div class="o_pbx_mp_cols">
+                    <section class="o_pbx_mp_col o_pbx_mp_col_side">
+                        <div class="o_pbx_mp_card">
+                            <div class="o_pbx_mp_card_head">
+                                <h2>To call</h2>
+                                <span class="text-muted small"><t t-esc="toCallCount" /> to call, most urgent first</span>
+                            </div>
+                            <t t-call="pbx_telephony.MyPhone.todo" />
+                        </div>
+                    </section>
+                    <section class="o_pbx_mp_col o_pbx_mp_col_main">
+                        <div class="o_pbx_mp_card">
+                            <div class="o_pbx_mp_card_head flex-wrap gap-2">
+                                <div class="btn-group" role="group">
+                                    <button t-attf-class="btn btn-sm #{state.middle === 'history' ? 'btn-primary' : 'btn-light'}" t-on-click="() => this.setMiddle('history')">My calls</button>
+                                    <button t-attf-class="btn btn-sm #{state.middle === 'contacts' ? 'btn-primary' : 'btn-light'}" t-on-click="() => this.setMiddle('contacts')">Contacts</button>
+                                </div>
+                                <t t-call="pbx_telephony.MyPhone.search" />
+                            </div>
+                            <t t-if="state.middle === 'history'" t-call="pbx_telephony.MyPhone.history" />
+                            <t t-else="" t-call="pbx_telephony.MyPhone.contacts" />
+                        </div>
+                    </section>
+                    <section class="o_pbx_mp_col o_pbx_mp_col_side">
+                        <div class="o_pbx_mp_card p-3">
+                            <t t-if="state.sel" t-call="pbx_telephony.MyPhone.person" />
+                            <div t-else="" class="text-muted small">Pick a person on the left or in the list to see their number, your last calls with them and the recording.</div>
+                        </div>
+                        <div class="o_pbx_mp_card p-3">
+                            <t t-call="pbx_telephony.MyPhone.keypad" />
+                        </div>
+                    </section>
+                </div>
+            </t>
+
+            <!-- MOBILE: one tab at a time + bottom bar -->
+            <t t-else="">
+                <div class="o_pbx_mp_body">
+                    <t t-if="state.tab === 'todo'">
+                        <div class="o_pbx_mp_strip">
+                            <div t-foreach="kpis" t-as="k" t-key="k.label" class="o_pbx_mp_strip_item">
+                                <span t-attf-class="o_pbx_mp_strip_value #{k.cls}" t-esc="k.value" />
+                                <span class="o_pbx_mp_strip_label" t-esc="k.short" />
+                            </div>
+                        </div>
+                        <t t-call="pbx_telephony.MyPhone.todo" />
+                    </t>
+                    <t t-elif="state.tab === 'history'">
+                        <div class="px-3 pt-2"><t t-call="pbx_telephony.MyPhone.search" /></div>
+                        <t t-call="pbx_telephony.MyPhone.history" />
+                    </t>
+                    <t t-elif="state.tab === 'contacts'">
+                        <div class="px-3 pt-2"><t t-call="pbx_telephony.MyPhone.search" /></div>
+                        <t t-call="pbx_telephony.MyPhone.contacts" />
+                    </t>
+                    <t t-else="">
+                        <div class="p-3"><t t-call="pbx_telephony.MyPhone.keypad" /></div>
+                    </t>
+                </div>
+                <nav class="o_pbx_mp_tabbar" aria-label="My Phone">
+                    <button t-foreach="tabs" t-as="t" t-key="t.key"
+                            t-attf-class="o_pbx_mp_tab #{state.tab === t.key ? 'active' : ''}"
+                            t-on-click="() => this.setTab(t.key)">
+                        <i t-attf-class="fa #{t.icon}" />
+                        <span t-esc="t.label" />
+                        <span t-if="t.badge" class="o_pbx_mp_badge" t-esc="t.badge" />
+                    </button>
+                </nav>
+                <div t-if="state.sheet and state.sel" class="o_pbx_mp_sheet_wrap">
+                    <button class="o_pbx_mp_sheet_backdrop" t-on-click="closeSheet" aria-label="Close" />
+                    <div class="o_pbx_mp_sheet" role="dialog" aria-modal="true">
+                        <div class="o_pbx_mp_sheet_grip" />
+                        <t t-call="pbx_telephony.MyPhone.person" />
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <!-- where my calls ring -->
+    <t t-name="pbx_telephony.MyPhone.ring">
+        <div t-if="ring" class="o_pbx_mp_ring position-relative">
+            <button class="btn btn-light btn-sm o_pbx_mp_ring_btn" t-on-click="toggleRing"
+                    aria-haspopup="true" t-att-aria-expanded="state.ringOpen ? 'true' : 'false'">
+                <span t-attf-class="o_pbx_mp_dot o_pbx_mp_ring_#{ring.mode}" />
+                Calls ring: <t t-esc="ring.label" />
+                <i class="fa fa-caret-down ms-1" />
+            </button>
+            <div t-if="state.ringOpen" class="o_pbx_mp_ring_menu">
+                <button t-foreach="ring.modes" t-as="m" t-key="m[0]"
+                        t-attf-class="o_pbx_mp_ring_item #{m[0] === ring.mode ? 'active' : ''}"
+                        t-on-click="() => this.setRing(m[0])">
+                    <span t-attf-class="o_pbx_mp_dot o_pbx_mp_ring_#{m[0]}" />
+                    <t t-esc="m[1]" />
+                </button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="pbx_telephony.MyPhone.search">
+        <label class="o_pbx_mp_search">
+            <span class="visually-hidden">Search</span>
+            <i class="fa fa-search" />
+            <input type="search" class="form-control" placeholder="Name, company or number"
+                   t-att-value="state.search" t-on-input="onSearchInput" />
+        </label>
+    </t>
+
+    <!-- To call -->
+    <t t-name="pbx_telephony.MyPhone.todo">
+        <div t-if="!todoGroups.length" class="o_pbx_mp_empty">
+            <i class="fa fa-check-circle fa-2x text-success" />
+            <div>Nobody waiting for a call. Well done.</div>
+        </div>
+        <t t-foreach="todoGroups" t-as="g" t-key="g.key">
+            <div t-attf-class="o_pbx_mp_group #{g.cls}" t-esc="g.title" />
+            <div class="o_pbx_mp_list">
+                <div t-foreach="g.rows" t-as="r" t-key="r.key" class="o_pbx_mp_row">
+                    <button class="o_pbx_mp_row_main" t-on-click="() => this.openPerson(r)">
+                        <span class="o_pbx_mp_name" t-esc="r.name" />
+                        <span class="o_pbx_mp_sub" t-esc="r.detail" />
+                    </button>
+                    <button t-if="r.done" class="o_pbx_mp_round o_pbx_mp_round_light"
+                            t-on-click="() => this.markDone(r)"
+                            t-att-title="r.activity ? 'Mark the activity done' : 'Hide for today'"
+                            t-att-aria-label="r.activity ? 'Mark the activity done' : 'Hide for today'">
+                        <i class="fa fa-check" />
+                    </button>
+                    <button class="o_pbx_mp_round o_pbx_mp_round_call" t-on-click="() => this.call(r.number)"
+                            t-att-aria-label="'Call ' + r.name" t-att-title="'Call ' + (r.number or '')">
+                        <i class="fa fa-phone" />
+                    </button>
+                </div>
+            </div>
+        </t>
+    </t>
+
+    <!-- My calls -->
+    <t t-name="pbx_telephony.MyPhone.history">
+        <div class="o_pbx_mp_chips">
+            <button t-foreach="filters" t-as="f" t-key="f[0]"
+                    t-attf-class="o_pbx_mp_chip #{state.filter === f[0] ? 'active' : ''}"
+                    t-on-click="() => this.setFilter(f[0])" t-esc="f[1]" />
+        </div>
+        <div t-if="!state.calls.length and !state.loadingCalls" class="o_pbx_mp_empty">No calls yet.</div>
+        <t t-foreach="historyGroups" t-as="g" t-key="g.day">
+            <div class="o_pbx_mp_group text-muted" t-esc="g.day" />
+            <div class="o_pbx_mp_list">
+                <div t-foreach="g.rows" t-as="c" t-key="c.id" class="o_pbx_mp_row">
+                    <t t-set="ic" t-value="callIcon(c)" />
+                    <button class="o_pbx_mp_row_main o_pbx_mp_row_avatar" t-on-click="() => this.openPerson(c)">
+                        <span class="o_pbx_mp_avatar" t-esc="initials(c.name or c.number)" />
+                        <span class="d-flex flex-column overflow-hidden">
+                            <span t-attf-class="o_pbx_mp_name #{c.missed ? 'text-danger' : ''}" t-esc="c.name or c.number" />
+                            <span class="o_pbx_mp_sub">
+                                <i t-attf-class="fa #{ic.icon} #{ic.cls} me-1" t-att-title="ic.title" t-att-aria-label="ic.title" role="img" />
+                                <t t-esc="callDetail(c)" />
+                                <i t-if="c.can_play" class="fa fa-dot-circle-o ms-1" title="Recorded" aria-label="Recorded" role="img" />
+                            </span>
+                        </span>
+                    </button>
+                    <button t-if="c.can_play and !isMobile" class="o_pbx_mp_round o_pbx_mp_round_light"
+                            t-on-click="() => this.play(c)" title="Play recording" aria-label="Play recording">
+                        <i class="fa fa-play" />
+                    </button>
+                    <button class="o_pbx_mp_round o_pbx_mp_round_soft" t-on-click="() => this.call(c.number)"
+                            t-att-aria-label="'Call ' + (c.name or c.number)" t-att-title="'Call ' + (c.number or '')">
+                        <i class="fa fa-phone" />
+                    </button>
+                </div>
+            </div>
+        </t>
+        <div t-if="state.hasMore" class="text-center p-2">
+            <button class="btn btn-light btn-sm" t-on-click="() => this.loadCalls(true)" t-att-disabled="state.loadingCalls">Load more</button>
+        </div>
+    </t>
+
+    <!-- Contacts -->
+    <t t-name="pbx_telephony.MyPhone.contacts">
+        <div class="o_pbx_mp_chips">
+            <button t-foreach="scopes" t-as="s" t-key="s[0]"
+                    t-attf-class="o_pbx_mp_chip #{state.scope === s[0] ? 'active' : ''}"
+                    t-on-click="() => this.setScope(s[0])" t-esc="s[1]" />
+            <button t-attf-class="o_pbx_mp_chip o_pbx_mp_filter_btn #{state.showFilters or activeFilterCount ? 'o_pbx_mp_chip_on' : ''}"
+                    t-on-click="toggleFilters" t-att-aria-expanded="state.showFilters ? 'true' : 'false'">
+                <i class="fa fa-sliders me-1" />Filters<span t-if="activeFilterCount" class="o_pbx_mp_count" t-esc="activeFilterCount" />
+            </button>
+        </div>
+        <div t-if="state.showFilters" class="o_pbx_mp_filters">
+            <t t-if="state.scope === 'team'">
+                <label class="o_pbx_mp_filter">
+                    <span>Status</span>
+                    <select class="form-select form-select-sm" t-on-change="setColStatus">
+                        <option t-foreach="statusOptions" t-as="o" t-key="o[0]" t-att-value="o[0]"
+                                t-att-selected="state.colStatus === o[0]" t-esc="o[1]" />
+                    </select>
+                </label>
+            </t>
+            <t t-else="">
+                <label class="o_pbx_mp_filter">
+                    <span>Type</span>
+                    <select class="form-select form-select-sm" t-on-change="(ev) => this.setFilterValue('kind', ev)">
+                        <option t-foreach="kindOptions" t-as="o" t-key="o[0]" t-att-value="o[0]"
+                                t-att-selected="state.filters.kind === o[0]" t-esc="o[1]" />
+                    </select>
+                </label>
+                <label class="o_pbx_mp_filter">
+                    <span>Last call</span>
+                    <select class="form-select form-select-sm" t-on-change="(ev) => this.setFilterValue('last', ev)"
+                            t-att-disabled="state.filters.kind === 'lead'">
+                        <option t-foreach="lastOptions" t-as="o" t-key="o[0]" t-att-value="o[0]"
+                                t-att-selected="state.filters.last === o[0]" t-esc="o[1]" />
+                    </select>
+                </label>
+                <label t-if="state.options.states.length" class="o_pbx_mp_filter">
+                    <span>State</span>
+                    <select class="form-select form-select-sm" t-on-change="(ev) => this.setFilterValue('state_id', ev)">
+                        <option value="" t-att-selected="!state.filters.state_id">All states</option>
+                        <option t-foreach="state.options.states" t-as="o" t-key="o.id" t-att-value="o.id"
+                                t-att-selected="isStateSelected(o)">
+                            <t t-esc="o.name" /> (<t t-esc="o.count" />)
+                        </option>
+                    </select>
+                </label>
+                <label class="o_pbx_mp_filter">
+                    <span>Sort</span>
+                    <select class="form-select form-select-sm" t-on-change="(ev) => this.setFilterValue('sort', ev)">
+                        <option value="recent" t-att-selected="state.filters.sort === 'recent'">Last call</option>
+                        <option value="name" t-att-selected="state.filters.sort === 'name'">Name</option>
+                    </select>
+                </label>
+            </t>
+            <button t-if="activeFilterCount" class="btn btn-link btn-sm o_pbx_mp_clear" t-on-click="clearFilters">Clear</button>
+        </div>
+        <div class="o_pbx_mp_list">
+            <t t-if="state.scope === 'team'">
+                <div t-foreach="colleagues" t-as="row" t-key="row.number" class="o_pbx_mp_row">
+                    <button class="o_pbx_mp_row_main o_pbx_mp_row_avatar" t-on-click="() => this.openPerson({name: row.name, number: row.number})">
+                        <span class="o_pbx_mp_avatar o_pbx_mp_avatar_team">
+                            <t t-esc="initials(row.name)" />
+                            <i t-attf-class="fa fa-circle o_pbx_mp_presence #{statusClass(row)}" t-att-title="row.status" />
+                        </span>
+                        <span class="d-flex flex-column overflow-hidden">
+                            <span class="o_pbx_mp_name" t-esc="row.name" />
+                            <span class="o_pbx_mp_sub"><t t-esc="row.number" /> · <t t-esc="row.label" /><t t-if="row.people"> · <t t-esc="row.people" /></t></span>
+                        </span>
+                    </button>
+                    <button class="o_pbx_mp_round o_pbx_mp_round_soft" t-on-click="() => this.call(row.number)"
+                            t-att-aria-label="'Call ' + row.name">
+                        <i class="fa fa-phone" />
+                    </button>
+                </div>
+                <div t-if="!colleagues.length" class="o_pbx_mp_empty">No match.</div>
+            </t>
+            <t t-else="">
+                <div t-foreach="state.contacts" t-as="p" t-key="p.key" class="o_pbx_mp_row">
+                    <button class="o_pbx_mp_row_main o_pbx_mp_row_avatar" t-on-click="() => this.openPerson(p)">
+                        <span class="o_pbx_mp_avatar" t-esc="initials(p.name)" />
+                        <span class="d-flex flex-column overflow-hidden">
+                            <span class="o_pbx_mp_name" t-esc="p.name" />
+                            <span class="o_pbx_mp_sub">
+                                <span t-foreach="p.tags" t-as="tag" t-key="tag" class="o_pbx_mp_tag" t-esc="tag" />
+                                <t t-esc="p.number" /><t t-if="p.company"> · <t t-esc="p.company" /></t>
+                                <t t-if="p.place"> · <t t-esc="p.place" /></t>
+                                <t t-if="p.last_contact"> · <i class="fa fa-phone" /> <t t-esc="whenLabel(p.last_contact)" /></t>
+                            </span>
+                        </span>
+                    </button>
+                    <button class="o_pbx_mp_round o_pbx_mp_round_soft" t-on-click="() => this.call(p.number)"
+                            t-att-aria-label="'Call ' + p.name">
+                        <i class="fa fa-phone" />
+                    </button>
+                </div>
+                <div t-if="!state.contacts.length" class="o_pbx_mp_empty">
+                    <t t-if="activeFilterCount">No contact matches these filters.</t>
+                    <t t-elif="state.scope === 'mine'">None of your customers has a phone number yet. Try Everyone.</t>
+                    <t t-else="">No match. Use the keypad to call a new number.</t>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <!-- Keypad -->
+    <t t-name="pbx_telephony.MyPhone.keypad">
+        <div class="o_pbx_mp_keypad">
+            <label class="o_pbx_mp_dial">
+                <span class="visually-hidden">Number or extension</span>
+                <input type="tel" class="form-control" placeholder="Number or extension"
+                       t-model="state.dial" t-on-keydown="(ev) => ev.key === 'Enter' and this.callDial()" />
+                <button t-if="state.dial" class="btn btn-link" t-on-click="backspace" aria-label="Delete last digit" title="Delete">
+                    <i class="fa fa-long-arrow-left" />
+                </button>
+            </label>
+            <div class="o_pbx_mp_dial_match" t-esc="dialMatch" />
+            <div class="o_pbx_mp_keys">
+                <button t-foreach="keys" t-as="k" t-key="k" class="o_pbx_mp_key" t-on-click="() => this.press(k)" t-esc="k" />
+            </div>
+            <button class="btn btn-success o_pbx_mp_call_btn" t-on-click="callDial" t-att-disabled="!state.dial">
+                <i class="fa fa-phone me-2" />Call
+            </button>
+        </div>
+    </t>
+
+    <!-- one person -->
+    <t t-name="pbx_telephony.MyPhone.person">
+        <t t-set="p" t-value="state.sel" />
+        <div class="o_pbx_mp_person">
+            <div class="o_pbx_mp_person_name" t-esc="p.name" />
+            <div class="text-muted" t-esc="p.number" />
+            <div t-if="p.company or p.lead_name" class="text-muted small">
+                <t t-esc="p.company" /><t t-if="p.company and p.lead_name"> · </t>
+                <t t-if="p.lead_name">Lead: <t t-esc="p.lead_name" /></t>
+            </div>
+            <button class="btn btn-success o_pbx_mp_call_btn mt-2" t-on-click="() => this.call(p.number)" t-att-disabled="!p.number">
+                <i class="fa fa-phone me-2" />Call from Odoo
+            </button>
+            <div class="o_pbx_mp_actions">
+                <t t-set="rec" t-value="lastPlayable(p)" />
+                <button class="o_pbx_mp_action" t-att-disabled="!rec" t-on-click="() => this.play(rec)">
+                    <i class="fa fa-play" /><span>Recording</span>
+                </button>
+                <button class="o_pbx_mp_action" t-att-disabled="!p.number" t-on-click="() => this.whatsapp(p.number)">
+                    <i class="fa fa-whatsapp" /><span>WhatsApp</span>
+                </button>
+                <button class="o_pbx_mp_action" t-att-disabled="!p.partner_id" t-on-click="() => this.openRecord('res.partner', p.partner_id)">
+                    <i class="fa fa-user" /><span>Contact</span>
+                </button>
+                <button class="o_pbx_mp_action" t-att-disabled="!p.lead_id" t-on-click="() => this.openRecord('crm.lead', p.lead_id)">
+                    <i class="fa fa-star" /><span>Lead</span>
+                </button>
+            </div>
+            <div class="o_pbx_mp_group text-muted px-0">Your last calls with them</div>
+            <div t-if="!(p.calls and p.calls.length)" class="text-muted small">No calls yet.</div>
+            <div t-foreach="p.calls or []" t-as="c" t-key="c.id" class="o_pbx_mp_hist">
+                <span t-esc="whenLabel(c.date)" />
+                <span class="text-muted">
+                    <t t-if="c.answered"><t t-esc="callIcon(c).title" /> · <t t-esc="fmt(c.duration)" /></t>
+                    <t t-else="" t-esc="callDetail(c).split(' · ').pop()" />
+                </span>
+            </div>
+        </div>
+    </t>
+</templates>

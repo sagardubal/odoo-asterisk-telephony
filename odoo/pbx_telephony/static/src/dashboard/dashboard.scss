@@ -1,0 +1,27 @@
+.o_pbx_dashboard .o_pbx_tiles {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+// On a phone the period buttons scroll sideways in one line
+// instead of squeezing "Last 30 days" onto three lines; wide tables scroll.
+@include media-breakpoint-down(md) {
+    .o_pbx_dashboard,
+    .o_pbx_tcd,
+    .o_pbx_tl {
+        .btn-group {
+            max-width: 100%;
+            overflow-x: auto;
+            flex-wrap: nowrap;
+            > .btn {
+                flex: none;
+                white-space: nowrap;
+                min-height: 40px;
+            }
+        }
+        .table {
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+    }
+}

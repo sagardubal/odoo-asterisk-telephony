@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo noupdate="1">
+    <record id="cron_pbx_pa_command_expire" model="ir.cron">
+        <field name="name">PA: expire unplayed Play now commands</field>
+        <field name="model_id" ref="model_pbx_pa_command" />
+        <field name="state">code</field>
+        <field name="code">model._cron_expire()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+    </record>
+    <record id="cron_pbx_pa_log_cleanup" model="ir.cron">
+        <field name="name">PA: delete play log older than 90 days</field>
+        <field name="model_id" ref="model_pbx_pa_log" />
+        <field name="state">code</field>
+        <field name="code">model._cron_cleanup()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

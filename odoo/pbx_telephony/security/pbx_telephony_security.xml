@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="module_category_pbx_telephony" model="ir.module.category">
+        <field name="name">Telephony</field>
+        <field name="sequence">60</field>
+    </record>
+
+    <record id="group_user" model="res.groups">
+        <field name="name">Telephony User</field>
+        <field name="category_id" ref="module_category_pbx_telephony" />
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]" />
+        <field name="comment">
+            Agents: the Telephony app with their own calls, their missed calls and
+            their team's unanswered calls, and their customers.
+        </field>
+    </record>
+
+    <!-- rights that can be given on their own.
+         Dashboard & Phone Board: named users. PA: named users.
+         Telephony Manager (configuration) includes Dashboard & Phone Board but
+         not PA. -->
+    <record id="module_category_pbx_telephony_extra" model="ir.module.category">
+        <field name="name">Telephony extras</field>
+        <field name="sequence">61</field>
+    </record>
+    <record id="group_dashboard" model="res.groups">
+        <field name="name">Telephony Dashboard &amp; Phone Board</field>
+        <field name="category_id" ref="module_category_pbx_telephony_extra" />
+        <field name="implied_ids" eval="[(4, ref('group_user'))]" />
+        <field name="comment">
+            The calls Dashboard for every team and the live Phone Board (read only).
+        </field>
+    </record>
+    <!-- listen in / whisper / join a live call
+         from the Phone Board. Sensitive: given to named people only, every use logged. -->
+    <record id="group_listen" model="res.groups">
+        <field name="name">Listen in to live calls</field>
+        <field name="category_id" ref="module_category_pbx_telephony_extra" />
+    </record>
+
+    <record id="group_pa" model="res.groups">
+        <field name="name">PA / Announcements</field>
+        <field name="category_id" ref="module_category_pbx_telephony_extra" />
+        <field name="implied_ids" eval="[(4, ref('group_user'))]" />
+        <field
+            name="users"
+            eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"
+        />
+        <field name="comment">
+            Everything under PA / Announcements: audio, schedules, players and their keys, Play now.
+        </field>
+    </record>
+
+    <record id="group_manager" model="res.groups">
+        <field name="name">Telephony Manager</field>
+        <field name="category_id" ref="module_category_pbx_telephony" />
+        <field name="implied_ids" eval="[(4, ref('group_user')), (4, ref('group_dashboard'))]" />
+        <field
+            name="users"
+            eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"
+        />
+        <field name="comment">
+            Sees and edits all DIDs, customer affinities and the caller-ID log;
+            runs the portfolio reassignment wizard.
+        </field>
+    </record>
+
+    <!-- Private recordings. Its own category:
+         in the Telephony one it would turn the User / Manager selection into
+         check boxes. Implied by nothing (not by Telephony Manager, not by
+         Settings admin); the install puts the owner in it, nobody
+         else. -->
+    <record id="module_category_pbx_telephony_recordings" model="ir.module.category">
+        <field name="name">Telephony recordings</field>
+        <field name="sequence">61</field>
+    </record>
+    <record id="group_recording_private" model="res.groups">
+        <field name="name">Telephony: play private recordings</field>
+        <field name="category_id" ref="module_category_pbx_telephony_recordings" />
+        <field name="comment">
+            Plays and downloads private call recordings and voicemail messages (calls of
+            Phone Users with "Private recordings" on, and calls without a known Phone User).
+            Not part of Telephony Manager or Settings admin: add people by hand.
+        </field>
+    </record>
+
+    <!-- Employees: their own affinities / DIDs / log lines only. -->
+    <record id="rule_affinity_own" model="ir.rule">
+        <field name="name">Telephony affinity: own</field>
+        <field name="model_id" ref="model_pbx_telephony_affinity" />
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+    </record>
+    <record id="rule_affinity_manager" model="ir.rule">
+        <field name="name">Telephony affinity: all (manager)</field>
+        <field name="model_id" ref="model_pbx_telephony_affinity" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]" />
+    </record>
+
+    <record id="rule_did_own" model="ir.rule">
+        <field name="name">Telephony DID: own or in my pool</field>
+        <field name="model_id" ref="model_pbx_telephony_did" />
+        <field
+            name="domain_force"
+        >['|', ('user_id', '=', user.id), ('pool_user_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+    </record>
+    <record id="rule_did_manager" model="ir.rule">
+        <field name="name">Telephony DID: all (manager)</field>
+        <field name="model_id" ref="model_pbx_telephony_did" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]" />
+    </record>
+
+    <record id="rule_did_log_own" model="ir.rule">
+        <field name="name">Telephony DID log: own</field>
+        <field name="model_id" ref="model_pbx_telephony_did_log" />
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+    </record>
+    <record id="rule_did_log_manager" model="ir.rule">
+        <field name="name">Telephony DID log: all (manager)</field>
+        <field name="model_id" ref="model_pbx_telephony_did_log" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]" />
+    </record>
+
+    <!-- Calls: agents see only their own calls (and recordings); managers all. -->
+    <record id="rule_voip_call_own" model="ir.rule">
+        <field name="name">Calls: own</field>
+        <field name="model_id" ref="model_voip_call" />
+        <!-- own calls, plus missed calls the user's phone rang for,
+             plus unanswered calls with no owner and no phone rung that were
+             routed to one of the user's sales teams -->
+        <field name="domain_force">['|', '|', ('user_id', '=', user.id), '&amp;', ('pbx_is_missed', '=', 1), ('pbx_party_user_ids', 'in', user.id), '&amp;', '&amp;', ('user_id', '=', False), ('pbx_party_user_ids', '=', False), ('pbx_team_id', 'in', user.crm_team_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+    </record>
+    <record id="rule_voip_call_manager" model="ir.rule">
+        <field name="name">Calls: all (manager)</field>
+        <field name="model_id" ref="model_voip_call" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_manager'))]" />
+    </record>
+    <!-- Dashboard & Phone Board users read every team's calls / lines -->
+    <record id="rule_voip_call_dashboard" model="ir.rule">
+        <field name="name">Calls: all, read only (dashboard)</field>
+        <field name="model_id" ref="model_voip_call" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_dashboard'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+    <record id="rule_pbx_telephony_did_dashboard" model="ir.rule">
+        <field name="name">Telephony DID: all, read only (dashboard)</field>
+        <field name="model_id" ref="model_pbx_telephony_did" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_dashboard'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+    <record id="rule_pbx_telephony_did_log_dashboard" model="ir.rule">
+        <field name="name">Telephony DID log: all, read only (dashboard)</field>
+        <field name="model_id" ref="model_pbx_telephony_did_log" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_dashboard'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+    <record id="rule_pbx_telephony_affinity_dashboard" model="ir.rule">
+        <field name="name">Telephony affinity: all, read only (dashboard)</field>
+        <field name="model_id" ref="model_pbx_telephony_affinity" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_dashboard'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+</odoo>

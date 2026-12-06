@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.Chart">
+        <div class="o_pbx_chart position-relative" t-attf-style="height: #{props.height}px;">
+            <canvas t-ref="canvas" />
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- Call API keys (docs/odoo/CALL-API.md). Only the start of a key is ever
+         shown again; the full key and webhook secret appear once, in the
+         reveal dialog. -->
+    <record id="pbx_api_key_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.api_key.list</field>
+        <field name="model">pbx.telephony.api_key</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not active">
+                <field name="name" />
+                <field name="key_prefix" />
+                <field name="team_ids" widget="many2many_tags" />
+                <field name="allowed_ips" optional="show" />
+                <field name="last_used_at" />
+                <field name="call_count" />
+                <field name="active" column_invisible="1" />
+            </list>
+        </field>
+    </record>
+
+    <record id="pbx_api_key_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.api_key.form</field>
+        <field name="model">pbx.telephony.api_key</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button
+                        name="action_generate_key"
+                        type="object"
+                        string="Generate key"
+                        class="btn-primary"
+                        invisible="has_key or not id"
+                    />
+                    <button
+                        name="action_generate_key"
+                        type="object"
+                        string="Regenerate"
+                        invisible="not has_key"
+                        confirm="The current key and webhook secret stop working at once. The app must be given the new ones. Continue?"
+                    />
+                    <a href="/pbx_telephony/api/v1/docs" target="_blank" class="btn btn-secondary">
+                        <i class="fa fa-book" /> API documentation
+                    </a>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active" />
+                    <div class="oe_title">
+                        <label for="name" />
+                        <h1><field name="name" placeholder="e.g. Telecalling App" /></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="key_prefix" invisible="not has_key" />
+                            <div colspan="2" class="text-muted small" invisible="has_key">
+                                Save, then click Generate key. The key is shown once.
+                            </div>
+                            <field name="has_key" invisible="1" />
+                            <field name="team_ids" widget="many2many_tags" placeholder="All teams" />
+                            <field name="allowed_ips" placeholder="Any address, e.g. 203.0.113.10, 10.0.8.50" />
+                            <field name="callback_url" placeholder="https://app.example.com/pbx/webhook" />
+                        </group>
+                        <group>
+                            <field name="last_used_at" />
+                            <field name="call_count" />
+                            <field name="active" invisible="1" />
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="Who has the key, who to call if it leaks..." />
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_api_key_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.api_key.search</field>
+        <field name="model">pbx.telephony.api_key</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="key_prefix" />
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]" />
+            </search>
+        </field>
+    </record>
+
+    <record id="pbx_api_key_action" model="ir.actions.act_window">
+        <field name="name">API Keys</field>
+        <field name="res_model">pbx.telephony.api_key</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a key for the telecalling app</p>
+            <p>The app places click-to-call calls through the Call API
+            (see docs/odoo/CALL-API.md). Each key covers the teams you choose.</p>
+        </field>
+    </record>
+
+    <record id="pbx_api_key_reveal_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.api_key.reveal.form</field>
+        <field name="model">pbx.telephony.api_key.reveal</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-warning" role="alert">
+                    <strong>Copy both values now.</strong> They are shown only this once and
+                    are not stored in readable form: after closing this window only the start
+                    of the key is visible. Give them to the app developer through a password
+                    manager, never by e-mail or chat.
+                </div>
+                <group>
+                    <field name="api_key_id" />
+                    <field name="api_key" widget="CopyClipboardChar" />
+                    <field name="webhook_secret" widget="CopyClipboardChar" />
+                </group>
+                <footer>
+                    <button special="cancel" string="I have copied them" class="btn-primary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,5 @@
+; FreePBX 17 calls this hook as a Gosub, so it must Return(). Overrides the empty default
+; because this file is included first.
+[macro-dialout-trunk-predial-hook]
+exten => s,1,Gosub(outcid,s,1)
+ same => n,Return()

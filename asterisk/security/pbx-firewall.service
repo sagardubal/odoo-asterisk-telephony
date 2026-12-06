@@ -1,0 +1,13 @@
+[Unit]
+Description=PBX firewall chains (SIP/LDAP guard, optional pre-cutover trunk block)
+After=network-online.target
+Wants=network-online.target
+Before=freepbx.service asterisk.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/pbx-firewall.sh
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,660 @@
+// My Phone: phone first, three columns on wide screens.
+$pbx-mp-accent: $o-community-color;
+$pbx-mp-call: #1f7a4d;
+
+.o_pbx_my_phone {
+    display: flex;
+    flex-direction: column;
+    background: var(--o-view-background-color, #f5f5f7);
+    overflow: auto;
+
+    .o_pbx_mp_accent {
+        color: $pbx-mp-accent;
+    }
+    .o_pbx_mp_header {
+        padding: 12px 16px;
+        background: var(--o-view-background-color, #fff);
+        border-bottom: 1px solid $border-color;
+    }
+    .o_pbx_mp_title {
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+    .o_pbx_mp_icon_btn {
+        min-width: 40px;
+        min-height: 40px;
+    }
+
+    // ring mode chip
+    .o_pbx_mp_ring_btn {
+        min-height: 36px;
+        border-radius: 18px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .o_pbx_mp_dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: $o-gray-500;
+    }
+    .o_pbx_mp_ring_office { background: $o-success; }
+    .o_pbx_mp_ring_away { background: $o-warning; }
+    .o_pbx_mp_ring_mobile { background: $o-info; }
+    .o_pbx_mp_ring_dnd { background: $o-danger; }
+    .o_pbx_mp_ring_menu {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 4px);
+        z-index: 20;
+        min-width: 260px;
+        background: $o-view-background-color;
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+    }
+    .o_pbx_mp_ring_item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        text-align: left;
+        &.active,
+        &:hover {
+            background: rgba($pbx-mp-accent, 0.1);
+        }
+    }
+
+    // figures
+    .o_pbx_mp_kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        padding: 16px 16px 0;
+    }
+    .o_pbx_mp_kpis_small {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 12px 12px 0;
+        .o_pbx_mp_kpi_value {
+            font-size: 1.2rem;
+        }
+    }
+    .o_pbx_mp_kpi {
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-radius: 10px;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .o_pbx_mp_kpi_label {
+        font-size: 0.8rem;
+        color: $o-gray-700;
+    }
+    .o_pbx_mp_kpi_value {
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+
+    // columns (desktop)
+    .o_pbx_mp_cols {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 16px;
+        align-items: flex-start;
+    }
+    .o_pbx_mp_col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+    }
+    .o_pbx_mp_col_side {
+        flex: 1 1 300px;
+        max-width: 380px;
+    }
+    .o_pbx_mp_col_main {
+        flex: 999 1 480px;
+    }
+    .o_pbx_mp_card {
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .o_pbx_mp_card_head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border-bottom: 1px solid $border-color;
+        h2 {
+            font-size: 1rem;
+            margin: 0;
+        }
+    }
+
+    // lists
+    .o_pbx_mp_group {
+        padding: 12px 16px 4px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+    .o_pbx_mp_list {
+        background: $o-view-background-color;
+    }
+    .o_pbx_mp_row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border-bottom: 1px solid $border-color;
+    }
+    .o_pbx_mp_row_main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        border: 0;
+        background: none;
+        padding: 0;
+        text-align: left;
+        color: inherit;
+        &.o_pbx_mp_row_avatar {
+            flex-direction: row;
+            align-items: center;
+            gap: 12px;
+        }
+    }
+    .o_pbx_mp_name {
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .o_pbx_mp_sub {
+        font-size: 0.8rem;
+        color: $o-gray-700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .o_pbx_mp_avatar {
+        position: relative;
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 20px;
+        background: rgba($pbx-mp-accent, 0.12);
+        color: $pbx-mp-accent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+    .o_pbx_mp_avatar_team {
+        background: rgba($o-info, 0.15);
+        color: darken($o-info, 25%);
+    }
+    .o_pbx_mp_presence {
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        font-size: 11px;
+        text-shadow: 0 0 0 2px $o-view-background-color;
+    }
+    .o_pbx_mp_round {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 20px;
+        border: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .o_pbx_mp_round_call {
+        background: $pbx-mp-call;
+        color: #fff;
+    }
+    .o_pbx_mp_round_soft {
+        background: rgba($pbx-mp-call, 0.12);
+        color: $pbx-mp-call;
+    }
+    .o_pbx_mp_round_light {
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        color: $o-gray-700;
+    }
+    .o_pbx_mp_chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 16px;
+    }
+    .o_pbx_mp_chip {
+        min-height: 34px;
+        padding: 0 14px;
+        border-radius: 17px;
+        border: 1px solid $border-color;
+        background: $o-view-background-color;
+        font-size: 0.85rem;
+        &.active {
+            background: $pbx-mp-accent;
+            border-color: $pbx-mp-accent;
+            color: #fff;
+        }
+    }
+    .o_pbx_mp_search {
+        position: relative;
+        display: block;
+        flex: 1 1 220px;
+        max-width: 320px;
+        margin: 0;
+        .fa-search {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: $o-gray-600;
+        }
+        input {
+            padding-left: 34px;
+            min-height: 38px;
+            border-radius: 10px;
+        }
+    }
+    .o_pbx_mp_empty {
+        padding: 24px 16px;
+        text-align: center;
+        color: $o-gray-700;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    // keypad
+    .o_pbx_mp_keypad {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .o_pbx_mp_dial {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0;
+        input {
+            font-size: 1.3rem;
+            min-height: 44px;
+            text-align: center;
+            letter-spacing: 0.04em;
+        }
+    }
+    .o_pbx_mp_dial_match {
+        min-height: 1.2em;
+        font-size: 0.8rem;
+        color: $o-gray-700;
+        text-align: center;
+    }
+    .o_pbx_mp_keys {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .o_pbx_mp_key {
+        height: 48px;
+        border-radius: 10px;
+        border: 1px solid $border-color;
+        background: $o-view-background-color;
+        font-size: 1.25rem;
+    }
+    .o_pbx_mp_call_btn {
+        min-height: 46px;
+        border-radius: 12px;
+        font-weight: 600;
+        width: 100%;
+    }
+
+    // one person
+    .o_pbx_mp_person {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .o_pbx_mp_person_name {
+        font-size: 1.15rem;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+    .o_pbx_mp_actions {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .o_pbx_mp_action {
+        min-height: 56px;
+        border-radius: 10px;
+        border: 1px solid $border-color;
+        background: $o-view-background-color;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 0.75rem;
+        .fa {
+            font-size: 1.1rem;
+            color: $pbx-mp-accent;
+        }
+        &:disabled {
+            opacity: 0.45;
+        }
+    }
+    .o_pbx_mp_hist {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 0.85rem;
+        padding: 6px 0;
+        border-bottom: 1px solid $border-color;
+    }
+
+    // ---- mobile layout ----
+    &.o_pbx_mp_mobile {
+        overflow: hidden;
+        .o_pbx_mp_header {
+            background: $pbx-mp-accent;
+            color: #fff;
+            border: 0;
+            .o_pbx_mp_title {
+                color: #fff;
+            }
+            .o_pbx_mp_icon_btn {
+                color: #fff;
+            }
+        }
+        .o_pbx_mp_body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding-bottom: 8px;
+        }
+        .o_pbx_mp_row {
+            min-height: 60px;
+        }
+        .o_pbx_mp_round {
+            width: 44px;
+            height: 44px;
+            border-radius: 22px;
+        }
+        .o_pbx_mp_search {
+            max-width: none;
+        }
+        .o_pbx_mp_key {
+            height: 60px;
+            border-radius: 30px;
+            font-size: 1.5rem;
+        }
+        .o_pbx_mp_keys {
+            gap: 12px;
+            max-width: 340px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        .o_pbx_mp_call_btn {
+            min-height: 52px;
+        }
+    }
+    .o_pbx_mp_tabbar {
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-top: 1px solid $border-color;
+        background: $o-view-background-color;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .o_pbx_mp_tab {
+        position: relative;
+        min-height: 60px;
+        border: 0;
+        background: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 0.75rem;
+        color: $o-gray-700;
+        .fa {
+            font-size: 1.2rem;
+        }
+        &.active {
+            color: $pbx-mp-accent;
+            font-weight: 700;
+        }
+    }
+    .o_pbx_mp_badge {
+        position: absolute;
+        top: 6px;
+        left: 55%;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 9px;
+        background: $o-danger;
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 700;
+        line-height: 18px;
+    }
+    .o_pbx_mp_sheet_wrap {
+        position: fixed;
+        inset: 0;
+        z-index: 1050;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+    }
+    .o_pbx_mp_sheet_backdrop {
+        flex: 1;
+        border: 0;
+        background: rgba(20, 20, 25, 0.45);
+    }
+    .o_pbx_mp_sheet {
+        background: $o-view-background-color;
+        border-radius: 18px 18px 0 0;
+        padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+        max-height: 85vh;
+        overflow-y: auto;
+    }
+    .o_pbx_mp_sheet_grip {
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: $border-color;
+        margin: 0 auto 10px;
+    }
+}
+
+// Contact filters + less wasted space.
+.o_pbx_my_phone {
+    .o_pbx_mp_header {
+        padding: 6px 12px;
+        min-height: 44px;
+    }
+    .o_pbx_mp_title {
+        font-size: 1.05rem;
+    }
+    .o_pbx_mp_ring_btn {
+        min-height: 32px;
+        padding: 0 10px;
+        font-size: 0.8rem;
+    }
+    .o_pbx_mp_kpis {
+        gap: 8px;
+        padding: 10px 12px 0;
+    }
+    .o_pbx_mp_kpi {
+        padding: 6px 12px;
+    }
+    .o_pbx_mp_kpi_value {
+        font-size: 1.2rem;
+    }
+    .o_pbx_mp_cols {
+        gap: 12px;
+        padding: 10px 12px;
+    }
+    .o_pbx_mp_col {
+        gap: 12px;
+    }
+    .o_pbx_mp_col_side {
+        flex-basis: 280px;
+        max-width: 340px;
+    }
+    .o_pbx_mp_card_head {
+        padding: 8px 12px;
+    }
+    .o_pbx_mp_group {
+        padding: 8px 12px 2px;
+    }
+    .o_pbx_mp_row {
+        padding: 6px 12px;
+        gap: 6px;
+    }
+    .o_pbx_mp_avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+    }
+    .o_pbx_mp_row_main.o_pbx_mp_row_avatar {
+        gap: 10px;
+    }
+    // chips: one line, swipe sideways
+    .o_pbx_mp_chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 6px;
+        padding: 8px 12px;
+        scrollbar-width: none;
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+    .o_pbx_mp_chip {
+        flex: none;
+        min-height: 32px;
+        padding: 0 12px;
+        white-space: nowrap;
+    }
+    .o_pbx_mp_chip_on {
+        border-color: $pbx-mp-accent;
+        color: $pbx-mp-accent;
+    }
+    .o_pbx_mp_count {
+        display: inline-block;
+        min-width: 18px;
+        margin-left: 6px;
+        padding: 0 5px;
+        border-radius: 9px;
+        background: $pbx-mp-accent;
+        color: #fff;
+        font-size: 0.7rem;
+        line-height: 18px;
+        text-align: center;
+    }
+    .o_pbx_mp_filters {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 6px 8px;
+        padding: 0 12px 8px;
+        align-items: end;
+    }
+    .o_pbx_mp_filter {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+        font-size: 0.7rem;
+        color: $o-gray-700;
+        select {
+            min-height: 34px;
+        }
+    }
+    .o_pbx_mp_clear {
+        justify-self: start;
+        min-height: 34px;
+    }
+    .o_pbx_mp_tag {
+        display: inline-block;
+        margin-right: 4px;
+        padding: 0 6px;
+        border-radius: 8px;
+        background: rgba($pbx-mp-accent, 0.12);
+        color: $pbx-mp-accent;
+        font-size: 0.7rem;
+        line-height: 16px;
+    }
+    // figures strip (phone): one thin line instead of four cards
+    .o_pbx_mp_strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin: 8px 12px 0;
+        background: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-radius: 10px;
+    }
+    .o_pbx_mp_strip_item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 6px 2px;
+        & + & {
+            border-left: 1px solid $border-color;
+        }
+    }
+    .o_pbx_mp_strip_value {
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    .o_pbx_mp_strip_label {
+        font-size: 0.68rem;
+        color: $o-gray-700;
+        white-space: nowrap;
+    }
+    &.o_pbx_mp_mobile {
+        .o_pbx_mp_row {
+            min-height: 54px;
+        }
+        .o_pbx_mp_round {
+            width: 42px;
+            height: 42px;
+            border-radius: 21px;
+        }
+        .o_pbx_mp_filters {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    .o_pbx_mp_tab {
+        min-height: 54px;
+        gap: 2px;
+    }
+}

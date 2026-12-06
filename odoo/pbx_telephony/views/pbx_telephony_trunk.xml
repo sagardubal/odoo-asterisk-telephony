@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- SIP trunks (Telephony > Routing > SIP Trunks) -->
+<odoo>
+    <record id="pbx_telephony_trunk_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.trunk.list</field>
+        <field name="model">pbx.telephony.trunk</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'off'" decoration-success="state == 'live'">
+                <field name="sequence" widget="handle" />
+                <field name="name" />
+                <field name="provider" />
+                <field name="pbx_trunk_name" optional="show" />
+                <field name="sbc_host" />
+                <field name="auth_type" />
+                <field name="pilot_number" optional="show" />
+                <field name="did_count" string="DIDs" />
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'" decoration-warning="state == 'testing'"
+                       decoration-success="state == 'live'" />
+            </list>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_trunk_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.trunk.form</field>
+        <field name="model">pbx.telephony.trunk</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="state" widget="statusbar" options="{'clickable': '1'}" />
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active" />
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. SIP carrier trunk" /></h1>
+                        <field name="provider" />
+                    </div>
+                    <group>
+                        <group string="Provider's SIP server">
+                            <field name="sbc_host" placeholder="IP address or host name" />
+                            <field name="sbc_port" />
+                            <field name="transport" />
+                            <field name="media_ips" placeholder="if different from the SIP server" />
+                            <field name="outbound_proxy" />
+                        </group>
+                        <group string="Login">
+                            <field name="auth_type" />
+                            <field name="username" invisible="auth_type == 'ip'" />
+                            <field name="auth_username" invisible="auth_type == 'ip'" />
+                            <field name="password" password="True" invisible="auth_type == 'ip'"
+                                   groups="base.group_system" />
+                            <div class="text-muted" colspan="2" invisible="auth_type == 'ip'"
+                                 groups="!base.group_system">
+                                The password is visible to Settings administrators only.
+                            </div>
+                            <field name="realm" />
+                            <field name="from_domain" />
+                        </group>
+                        <group string="Our side">
+                            <field name="our_public_ip" />
+                            <field name="pbx_trunk_name" placeholder="name in FreePBX, e.g. Carrier" />
+                            <field name="connection" placeholder="e.g. over the ISP internet (static IP)" />
+                        </group>
+                        <group string="Calls">
+                            <field name="codecs" />
+                            <field name="dtmf_mode" />
+                            <field name="number_format" />
+                            <field name="channels" />
+                            <field name="pilot_number" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="DIDs" name="dids">
+                            <field name="did_ids" readonly="1">
+                                <list>
+                                    <field name="number" />
+                                    <field name="name" />
+                                    <field name="mode" />
+                                    <field name="team_id" />
+                                    <field name="user_id" />
+                                    <field name="state" />
+                                </list>
+                            </field>
+                            <div class="text-muted">Set the trunk on each number under Telephony › Routing › DIDs.</div>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Anything else from the provider's provisioning sheet (account no., support contacts, ...)" />
+                        </page>
+                    </notebook>
+                    <field name="active" invisible="1" />
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_trunk_action" model="ir.actions.act_window">
+        <field name="name">SIP Trunks</field>
+        <field name="res_model">pbx.telephony.trunk</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a SIP trunk</p>
+            <p>Paste the provider's details here (SIP server, login, numbers). The PBX is configured from this record.</p>
+        </field>
+    </record>
+</odoo>

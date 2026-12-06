@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_pa_device_list" model="ir.ui.view">
+        <field name="name">pbx.pa.device.list</field>
+        <field name="model">pbx.pa.device</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="location" optional="show" />
+                <field name="online" widget="boolean" />
+                <field name="now_playing" />
+                <field name="last_seen" />
+                <field name="paging_number" optional="show" />
+                <field name="volume" optional="show" />
+                <button name="action_play_now" type="object" string="Play now" icon="fa-play" />
+                <button name="action_stop" type="object" string="Stop" icon="fa-stop" />
+            </list>
+        </field>
+    </record>
+
+    <record id="pbx_pa_device_form" model="ir.ui.view">
+        <field name="name">pbx.pa.device.form</field>
+        <field name="model">pbx.pa.device</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_play_now" type="object" string="Play now" class="btn-primary" icon="fa-play" />
+                    <button name="action_stop" type="object" string="Stop" icon="fa-stop" />
+                    <button name="action_new_key" type="object" string="New key"
+                            confirm="The player's current key stops working. Continue?" />
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active" />
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Factory floor" /></h1></div>
+                    <group>
+                        <group string="Player">
+                            <field name="location" />
+                            <field name="volume" />
+                            <field name="paging_volume" />
+                            <field name="paging_person_id" />
+                            <field name="paging_number" />
+                            <field name="key_prefix" />
+                            <field name="active" invisible="1" />
+                        </group>
+                        <group string="Status">
+                            <field name="online" />
+                            <field name="now_playing" />
+                            <field name="last_seen" />
+                            <field name="last_ip" />
+                            <field name="agent_version" />
+                            <field name="config_version" groups="base.group_no_one" />
+                        </group>
+                    </group>
+                    <field name="status_detail" invisible="not status_detail" />
+                    <notebook>
+                        <page string="Play log">
+                            <field name="log_ids" readonly="1">
+                                <list limit="20">
+                                    <field name="played_at" />
+                                    <field name="name" />
+                                    <field name="trigger" />
+                                    <field name="result" />
+                                    <field name="message" optional="hide" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Commands">
+                            <field name="command_ids" readonly="1">
+                                <list limit="20">
+                                    <field name="create_date" />
+                                    <field name="kind" />
+                                    <field name="audio_ids" widget="many2many_tags" />
+                                    <field name="state" />
+                                    <field name="result" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_pbx_pa_device" model="ir.actions.act_window">
+        <field name="name">Players</field>
+        <field name="res_model">pbx.pa.device</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a PA player</p>
+            <p>One per Raspberry Pi. Save, press "New key" and put the key on the Pi.</p>
+        </field>
+    </record>
+</odoo>

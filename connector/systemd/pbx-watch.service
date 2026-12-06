@@ -1,0 +1,22 @@
+[Unit]
+Description=PBX health watchdog (alerts through a notification webhook)
+After=asterisk.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/pbx-connector/bin/pbx-watch
+TimeoutStartSec=50
+
+# --- hardening ---
+NoNewPrivileges=true
+# No ProtectSystem=strict: [pbxwatch] external_ip_action = switch runs
+# fwconsole reload (FreePBX writes all over the system). Set
+# ProtectSystem=strict and ReadWritePaths=/var/lib/pbx-connector if you only alert.
+ProtectSystem=false
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true

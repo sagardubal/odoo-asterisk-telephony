@@ -1,0 +1,13 @@
+; Extra PJSIP transports and NAT settings. Rendered from config/templates (do not edit by hand).
+; The main UDP/TLS/WSS transports (0.0.0.0-udp, 0.0.0.0-tls, 0.0.0.0-wss) come from the FreePBX GUI
+; (Settings > Asterisk SIP Settings: set External Address ${PBX_PUBLIC_IP}, Local Networks, TLS cert).
+; Transports have allow_reload=no: a change needs "core restart when convenient".
+
+; carrier transport: plain UDP on a private port; the carrier reaches it through the NAT address below
+[transport-${PBX_TRUNK_NAME}]
+type=transport
+protocol=udp
+bind=0.0.0.0:${PBX_TRUNK_LOCAL_PORT}
+external_signaling_address=${PBX_TRUNK_EXT_ADDR}
+external_signaling_port=${PBX_TRUNK_EXT_PORT}
+external_media_address=${PBX_TRUNK_EXT_ADDR}

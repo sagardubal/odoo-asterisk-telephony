@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- Add phone user -->
+    <record id="pbx_add_user_wizard_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.add_user.wizard.form</field>
+        <field name="model">pbx.telephony.add_user.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="state" invisible="1" />
+                <div invisible="state != 'form'">
+                    <group>
+                        <group string="Who">
+                            <field name="mode" widget="radio" />
+                            <field name="user_id" invisible="mode != 'odoo'" required="mode == 'odoo' and state == 'form'"
+                                   options="{'no_create': True}" />
+                            <field name="person_name" invisible="mode != 'person'" required="mode == 'person' and state == 'form'" />
+                            <field name="person_email" invisible="mode != 'person'" widget="email" />
+                            <field name="person_mobile" invisible="mode != 'person'" widget="phone" />
+                            <field name="category_id" options="{'no_create': True}" />
+                        </group>
+                        <group string="Phones">
+                            <field name="create_desk" />
+                            <field name="number" invisible="not create_desk" required="create_desk and state == 'form'"
+                                   placeholder="e.g. 177" />
+                            <field name="desk_kind" invisible="not create_desk" widget="radio" />
+                            <field name="create_browser" invisible="mode != 'odoo'" />
+                            <field name="browser_number" invisible="mode != 'odoo' or not create_browser"
+                                   placeholder="99 + extension" />
+                            <field name="set_user_extension" invisible="mode != 'odoo' or not create_desk" />
+                            <field name="add_devices" invisible="mode != 'odoo'" />
+                        </group>
+                    </group>
+                    <div class="text-muted small">
+                        Numbers are typed by hand and checked: free in Odoo and on FreePBX.
+                        Passwords are generated. Desk extensions record every call and get SIP chat
+                        (3 devices at once); browser phones allow 1. People without an Odoo login get
+                        the desk extension only.
+                    </div>
+                </div>
+                <div invisible="state != 'done'">
+                    <h4>Done</h4>
+                    <field name="result" nolabel="1" />
+                    <div class="text-muted small mt-2" invisible="not desk_extension_id">
+                        Next: set up Linphone with a QR code (desk / softphone extension).
+                    </div>
+                    <field name="desk_extension_id" invisible="1" />
+                    <field name="browser_extension_id" invisible="1" />
+                </div>
+                <footer>
+                    <button name="action_create" type="object" string="Create and push to FreePBX"
+                            class="btn-primary" invisible="state != 'form'" />
+                    <button name="action_linphone_setup" type="object" string="Linphone setup"
+                            class="btn-primary" icon="fa-qrcode"
+                            invisible="state != 'done' or not desk_extension_id" />
+                    <button name="action_open_extensions" type="object" string="Open extensions"
+                            invisible="state != 'done'" />
+                    <button special="cancel" string="Close" />
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="pbx_add_user_wizard_action" model="ir.actions.act_window">
+        <field name="name">Add phone user</field>
+        <field name="res_model">pbx.telephony.add_user.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Map extensions to users -->
+    <record id="pbx_map_wizard_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.extension.map.wizard.form</field>
+        <field name="model">pbx.telephony.extension.map.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="text-muted small mb-2">
+                    Suggestions come from the user's PBX Extension, browser phone login, phone
+                    devices and the name. Shared desks get none: leave them without a user. Tick
+                    <b>Link</b> on each row you agree with; linking sets the user's PBX Extension
+                    (desk) or browser phone login (browser).
+                </div>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="0" delete="0"
+                          decoration-muted="not user_id" decoration-success="confirm">
+                        <field name="number" />
+                        <field name="pbx_name" />
+                        <field name="kind" />
+                        <field name="user_id" options="{'no_create': True}" />
+                        <field name="current_extension" optional="show" />
+                        <field name="score" />
+                        <field name="reason" />
+                        <field name="confirm" widget="boolean_toggle" />
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_apply" type="object" string="Link ticked rows" class="btn-primary" />
+                    <button special="cancel" string="Cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Add device -->
+    <record id="pbx_device_wizard_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.device.wizard.form</field>
+        <field name="model">pbx.telephony.device.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="user_id" options="{'no_create': True}" />
+                        <field name="kind" />
+                        <field name="number" placeholder="e.g. 139, 339, 99136" />
+                    </group>
+                    <group>
+                        <field name="ring_inbound" />
+                        <field name="primary" />
+                        <field name="use_for_c2c" invisible="kind == 'browser'" />
+                        <field name="set_call_using_desk" invisible="not use_for_c2c" />
+                    </group>
+                </group>
+                <div class="text-muted small">
+                    Devices belong to Odoo users: incoming calls ring a user's devices, click-to-call
+                    rings the chosen device first. People without an Odoo login have no devices; their
+                    extension rings through FreePBX directly.
+                </div>
+                <footer>
+                    <button name="action_add" type="object" string="Add" class="btn-primary" />
+                    <button special="cancel" string="Cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Leaver -->
+    <record id="pbx_leaver_wizard_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.leaver.wizard.form</field>
+        <field name="model">pbx.telephony.leaver.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="state" invisible="1" />
+                <div invisible="state != 'form'">
+                    <group>
+                        <group string="Who and which phones">
+                            <field name="person_id" invisible="not person_id" readonly="1" force_save="1" />
+                            <field name="user_id" options="{'no_create': True}" />
+                            <field name="extension_ids" widget="many2many_tags" options="{'no_create': True}" />
+                            <field name="pbx_action" widget="radio" />
+                            <field name="archive_devices" invisible="not user_id" />
+                            <field name="device_count" string="Devices" invisible="not user_id" />
+                            <field name="clear_voip" invisible="not user_id" />
+                        </group>
+                        <group string="Customers (Reassign Portfolio)">
+                            <field name="portfolio" widget="radio" />
+                            <field name="affinity_count" string="Customers" />
+                            <field name="to_user_id" invisible="portfolio != 'transfer'"
+                                   required="portfolio == 'transfer' and state == 'form'" options="{'no_create': True}" />
+                            <field name="release_team_id" invisible="portfolio != 'release'" />
+                            <field name="reason" />
+                        </group>
+                    </group>
+                    <div class="text-muted small">
+                        All Linphone setup links of these extensions are revoked. "Disable" keeps the
+                        number reserved on FreePBX: no phone can register or call with it.
+                        Archive the Odoo user afterwards in Settings > Users if they no longer need Odoo.
+                    </div>
+                </div>
+                <div invisible="state != 'done'">
+                    <h4>Done</h4>
+                    <field name="result" nolabel="1" />
+                </div>
+                <footer>
+                    <button name="action_confirm" type="object" string="Apply" class="btn-primary"
+                            invisible="state != 'form'"
+                            confirm="Phones of this person stop working now. Continue?" />
+                    <button special="cancel" string="Close" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Linphone setup dialog -->
+    <record id="pbx_provision_wizard_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.provision.wizard.form</field>
+        <field name="model">pbx.telephony.provision.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-warning" role="alert">
+                    <b>This link is a password.</b> Whoever opens it gets this extension's login.
+                    Give it only to <field name="person" class="d-inline fw-bold" />, in person or by
+                    their own e-mail. It works <field name="max_downloads" class="d-inline" /> times,
+                    until <field name="expires_at" class="d-inline" />.
+                </div>
+                <div class="row">
+                    <div class="col-md-5 text-center">
+                        <field name="qr_image" widget="image" nolabel="1" readonly="1"
+                               options="{'size': [260, 260]}" />
+                    </div>
+                    <div class="col-md-7">
+                        <label for="url" class="fw-bold" />
+                        <field name="url" widget="CopyClipboardChar" readonly="1" />
+                        <ol class="small mt-3">
+                            <li>Install Linphone (desktop, Android or iPhone).</li>
+                            <li>Open the assistant: on mobile tap "Scan QR code" (or "Fetch remote
+                                configuration"); on desktop Settings / Assistant → "Fetch remote configuration".</li>
+                            <li>Scan this QR code, or paste the link.</li>
+                            <li>Linphone sets up the account, sound and the company phone book.</li>
+                            <li>Call 800 or a colleague to test.</li>
+                        </ol>
+                        <group>
+                            <field name="email_to" />
+                            <field name="sent" invisible="not sent" />
+                        </group>
+                    </div>
+                </div>
+                <field name="token" invisible="1" />
+                <footer>
+                    <button name="action_download_pdf" type="object" string="Download PDF" class="btn-primary"
+                            icon="fa-file-pdf-o" />
+                    <button name="action_send" type="object" string="Send to user" icon="fa-envelope"
+                            confirm="The e-mail carries the setup link (a password). Send it?" />
+                    <button name="action_close" type="object" string="Close" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

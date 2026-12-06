@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.PaDashboard">
+        <div class="o_pbx_dashboard o_pbx_pa_dashboard o_action h-100 overflow-auto bg-view p-3">
+            <div class="d-flex align-items-center mb-3 gap-2 flex-wrap">
+                <h2 class="me-3 mb-0">PA / Announcements</h2>
+                <span class="text-muted" t-if="state.data" t-esc="state.data.now" />
+                <div class="ms-auto d-flex gap-2">
+                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.open('pbx.pa.schedule')">Schedule</button>
+                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.open('pbx.pa.audio')">Audio library</button>
+                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.open('pbx.pa.device')">Players</button>
+                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.load()" title="Refresh"><i class="fa fa-refresh" /></button>
+                </div>
+            </div>
+            <t t-if="state.data">
+                <t t-set="d" t-value="state.data" />
+                <div class="o_pbx_tiles d-grid gap-2 mb-3">
+                    <t t-foreach="tiles" t-as="tile" t-key="tile_index">
+                        <div t-attf-class="card p-2 cursor-pointer #{tile.warn ? 'border-warning' : ''}"
+                             t-on-click="() => this.open(tile.model)">
+                            <div class="text-muted small" t-esc="tile.label" />
+                            <div class="fs-3 fw-bold" t-esc="tile.value" />
+                        </div>
+                    </t>
+                </div>
+
+                <div class="alert alert-primary py-2 mb-3" t-if="d.next">
+                    <i class="fa fa-bullhorn me-2" />Next: <b t-esc="d.next.time" /> - <span t-esc="d.next.name" />
+                    <span class="text-muted ms-2" t-esc="d.next.items" />
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-xl-7">
+                        <div class="card p-3 mb-3">
+                            <h5 class="mb-3">Players</h5>
+                            <div t-if="!d.players.length" class="text-muted">
+                                No player yet. Add one under Players, then press "New key" and put the key on the Pi.
+                            </div>
+                            <div class="row g-2">
+                                <t t-foreach="d.players" t-as="p" t-key="p.id">
+                                    <div class="col-md-6">
+                                        <div t-attf-class="border rounded p-2 h-100 #{p.online ? 'border-success' : 'border-danger'}">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span t-attf-class="badge #{p.online ? 'text-bg-success' : 'text-bg-danger'}"
+                                                      t-esc="p.online ? 'Online' : 'Offline'" />
+                                                <a href="#" class="fw-bold" t-on-click.prevent="() => this.open('pbx.pa.device', p.id)" t-esc="p.name" />
+                                                <span class="text-muted small" t-esc="p.location" />
+                                            </div>
+                                            <div class="small mt-1">
+                                                <i class="fa fa-music me-1" /><t t-esc="p.now_playing or 'Idle'" />
+                                            </div>
+                                            <div class="small text-muted">
+                                                <t t-if="p.last_seen">Last seen <t t-esc="p.last_seen" /><t t-if="p.last_seen_day"> (earlier day)</t></t>
+                                                <t t-elif="!p.has_key">No key yet</t>
+                                                <t t-else="">Never connected</t>
+                                                · Volume <t t-esc="p.volume" />%
+                                                <t t-if="p.paging_number"> · Page: dial <b t-esc="p.paging_number" /></t>
+                                            </div>
+                                            <div class="mt-2 d-flex gap-2">
+                                                <button class="btn btn-sm btn-primary" t-on-click="() => this.callAction('pbx.pa.device', 'action_play_now', [p.id])">
+                                                    <i class="fa fa-play me-1" />Play now</button>
+                                                <button class="btn btn-sm btn-outline-danger" t-on-click="() => this.callAction('pbx.pa.device', 'action_stop', [p.id])">
+                                                    <i class="fa fa-stop me-1" />Stop</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div class="card p-3 mb-3">
+                            <h5 class="mb-3">Today</h5>
+                            <div t-if="!d.today.length" class="text-muted">Nothing scheduled today.</div>
+                            <table class="table table-sm align-middle mb-0" t-if="d.today.length">
+                                <tbody>
+                                    <tr t-foreach="d.today" t-as="r" t-key="r.id">
+                                        <td class="fw-bold" style="width: 4.5rem" t-esc="r.time" />
+                                        <td>
+                                            <a href="#" t-on-click.prevent="() => this.open('pbx.pa.schedule', r.id)" t-esc="r.name" />
+                                            <div class="small text-muted"><i t-attf-class="fa #{r.kind === 'music' ? 'fa-music' : 'fa-bullhorn'} me-1" /><t t-esc="r.items" /> · <t t-esc="r.players" /></div>
+                                        </td>
+                                        <td class="text-end">
+                                            <span t-attf-class="badge #{status[r.status].cls}" t-esc="status[r.status].label" />
+                                            <div class="small text-muted" t-if="r.played_at" t-esc="r.played_at" />
+                                        </td>
+                                        <td class="text-end" style="width: 3rem">
+                                            <button class="btn btn-sm btn-link" title="Run now"
+                                                    t-on-click="() => this.callAction('pbx.pa.schedule', 'action_run_now', [r.id])">
+                                                <i class="fa fa-play" /></button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-5">
+                        <div class="card p-3 mb-3">
+                            <h5 class="mb-3">Quick play</h5>
+                            <div t-if="!d.quick.length" class="text-muted">Add announcements and chimes in the Audio library.</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <t t-foreach="d.quick" t-as="a" t-key="a.id">
+                                    <button t-attf-class="btn btn-sm #{a.kind === 'chime' ? 'btn-outline-secondary' : 'btn-outline-primary'}"
+                                            t-on-click="() => this.callAction('pbx.pa.audio', 'action_play_now', [a.id])">
+                                        <i t-attf-class="fa #{a.kind === 'chime' ? 'fa-bell' : 'fa-bullhorn'} me-1" /><t t-esc="a.name" />
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="card p-3 mb-3">
+                            <h5 class="mb-3">Recent plays</h5>
+                            <div t-if="!d.recent.length" class="text-muted">Nothing played yet.</div>
+                            <table class="table table-sm mb-0" t-if="d.recent.length">
+                                <tbody>
+                                    <tr t-foreach="d.recent" t-as="l" t-key="l_index">
+                                        <td class="text-nowrap small"><t t-esc="l.day" /> <b t-esc="l.at" /></td>
+                                        <td><t t-esc="l.name" /><div class="small text-muted" t-esc="l.player" /></td>
+                                        <td class="text-end">
+                                            <span t-attf-class="badge #{l.result === 'ok' ? 'text-bg-success' : 'text-bg-danger'}"
+                                                  t-esc="l.result === 'ok' ? 'Played' : l.result" />
+                                            <div class="small text-muted" t-esc="l.trigger" />
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

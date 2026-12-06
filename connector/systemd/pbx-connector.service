@@ -1,0 +1,42 @@
+[Unit]
+Description=pbx-connector (FreePBX CDR -> Odoo, recording server, extension push)
+After=network-online.target mariadb.service asterisk.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# install.sh creates the system user. Run ./install.sh --root (drop-in) only
+# when [pbxadmin] or [ldap] is used: both need root.
+User=pbx-connector
+Group=pbx-connector
+SupplementaryGroups=asterisk
+ExecStart=/usr/bin/python3 /usr/local/lib/pbx-connector/bin/pbx-connector run --config /etc/pbx-connector.ini
+Restart=always
+RestartSec=5
+
+# --- hardening ---
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+# the directory reader password (/pbx/ldap-reader), read only
+BindReadOnlyPaths=-/root/pbx-ldap-reader.txt
+ReadWritePaths=/var/lib/pbx-connector /var/spool/pbx-connector
+# ldapi:/// socket for the directory sync
+ReadWritePaths=-/run/slapd
+# click-to-call announcement (flite WAVs)
+ReadWritePaths=-/var/lib/asterisk/sounds/tts
+ReadOnlyPaths=/var/spool/asterisk/monitor
+ReadOnlyPaths=-/var/spool/asterisk/voicemail
+
+[Install]
+WantedBy=multi-user.target

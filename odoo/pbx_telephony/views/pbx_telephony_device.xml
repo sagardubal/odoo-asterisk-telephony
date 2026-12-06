@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_device_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.device.list</field>
+        <field name="model">pbx.telephony.device</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle" />
+                <field name="user_id" widget="many2one_avatar_user" />
+                <field name="kind" />
+                <field name="extension" />
+                <field name="ring_inbound" widget="boolean_toggle" />
+                <field name="dial_override" optional="hide" />
+                <field name="active" column_invisible="1" />
+            </list>
+        </field>
+    </record>
+    <!-- card view -->
+    <record id="pbx_device_view_kanban" model="ir.ui.view">
+        <field name="name">pbx.telephony.device.kanban</field>
+        <field name="model">pbx.telephony.device</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="kind" sample="1">
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside class="me-2"><field name="user_id" widget="many2one_avatar_user" readonly="1" /></aside>
+                        <main>
+                            <field name="extension" class="fw-bold fs-5" />
+                            <field name="user_id" class="text-muted small" />
+                            <footer class="mt-1">
+                                <span class="small">Rings on incoming</span>
+                                <field name="ring_inbound" widget="boolean_toggle" class="ms-auto" />
+                            </footer>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="pbx_device_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.device.search</field>
+        <field name="model">pbx.telephony.device</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id" />
+                <field name="extension" />
+                <group expand="0" string="Group By">
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}" />
+                    <filter name="group_kind" string="Type" context="{'group_by': 'kind'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="pbx_device_action" model="ir.actions.act_window">
+        <field name="name">Phone Devices</field>
+        <field name="res_model">pbx.telephony.device</field>
+        <field name="view_mode">list,kanban</field>
+        <field name="context">{'search_default_group_kind': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No devices yet</p>
+            <p>
+                Users without devices keep the FreePBX Follow Me behaviour. Add the
+                devices a user really has (browser 99136, desk 139, analog 339...)
+                and choose which ring for incoming calls.
+            </p>
+        </field>
+    </record>
+</odoo>

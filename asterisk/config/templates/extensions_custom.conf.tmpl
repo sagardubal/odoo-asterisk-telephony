@@ -1,0 +1,208 @@
+; Custom dialplan (rendered from config/templates; ${PBX_*} are filled by render.py, other ${...} are Asterisk's).
+; Contexts here are generic building blocks. Reload: asterisk -rx "dialplan reload"
+; Runtime variables use the prefix DP_ so they never clash with the PBX_ template names.
+
+; --- Inbound from the SIP carrier. Who rings, in this order:
+;   1. Odoo decides: pbx-route.agi (sticky agent, DID owner, team queue). Any Odoo or connector failure
+;      makes the AGI return the default queue (DP_ROUTE_REASON connector_error) or nothing (AGI missing).
+;   2. No answer from Odoo: the AstDB table  PBX/did/<DID> = destination  (extension, ring group or queue).
+;      Set one:  asterisk -rx "database put PBX/did 15551230100 100"
+;   3. No table entry: the Odoo default queue, else PBX_DEFAULT_DEST, else voicemail.
+; Odoo forwarding stages (AstDB PBX/fwd1..5/<DID> + PBX/fwd1s..5s/<DID>, written by pbx-fwd-sync) ring first
+; for a DID that has them, after a sticky agent (reason "affinity") was tried. Caller tune: AstDB PBX/did_tune/<DID>.
+; DP_K is the DID digits only. Carriers that send a different DID form (leading 00, +, national 0): add a
+; Set(DP_K=...) line below so DP_K matches the DID digits stored in Odoo.
+[from-trunk]
+exten => _X.,1,NoOp(Inbound DID ${EXTEN} from ${CALLERID(num)})
+ same => n,Set(DP_K=${FILTER(0-9,${EXTEN})})
+ same => n,Set(__FROM_DID=${EXTEN})
+ same => n,Set(CDR(did)=${EXTEN})
+ same => n,Set(__NODEST=pbx)
+ same => n,Set(DP_TUNE=${DB(PBX/did_tune/${DP_K})})
+ same => n,Set(DP_DOPT=tT${IF($["${DP_TUNE}" != "" & "${DP_TUNE}" != "none"]?m(${DP_TUNE}))})
+ same => n,AGI(${PBX_AGI_DIR}/pbx-route.agi,${FILTER(0-9+,${CALLERID(num)})},${EXTEN})
+ same => n,NoOp(PBX route: ${DP_TARGET_TYPE} ext=${DP_EXTENSION} q=${DP_QUEUE} fwd=${DP_FORWARD} ring=${DP_RING} why=${DP_ROUTE_REASON})
+ ; the owner leg skips FreePBX extension logic: record it here (DP_RECORD comes from the connector ini)
+ same => n,ExecIf($["${DP_RECORD}" != "no" & "${REC_STATUS}" != "RECORDING"]?Gosub(call-record,s,1(in)))
+ ; 2) AGI missing, or Odoo or the connector failed
+ same => n,GotoIf($["${DP_ROUTE_REASON}" = "" | "${DP_ROUTE_REASON}" = "error" | "${DP_ROUTE_REASON}" = "connector_error"]?table)
+ ; sticky agent first, then the forwarding stages
+ same => n,GotoIf($["${DP_ROUTE_REASON}" != "affinity" | "${DP_TARGETS}" = ""]?nosticky)
+ same => n,Dial(${DP_TARGETS},${DP_RING1},${DP_DOPT})
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER" | "${DIALSTATUS}" = "CANCEL"]?done)
+ same => n,GotoIf($["${DB(PBX/fwd1/${DP_K})}" = ""]?queue)
+ same => n(nosticky),GotoIf($["${DB(PBX/fwd1/${DP_K})}" = ""]?owner)
+ same => n,Set(DP_N=0)
+ same => n(stage),Set(DP_N=$[${DP_N} + 1])
+ same => n,Set(DP_P=${IF($[${DP_N} <= 5]?${DB(PBX/fwd${DP_N}/${DP_K})})})
+ same => n,GotoIf($["${DP_P}" = ""]?queue)
+ same => n,Set(DP_PS=${DB(PBX/fwd${DP_N}s/${DP_K})})
+ same => n,Dial(${DP_P},${IF($["${DP_PS}" != ""]?${DP_PS}:25)},${DP_DOPT})
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER" | "${DIALSTATUS}" = "CANCEL"]?done:stage)
+
+ ; 1) Odoo decision. Owner: exactly the devices Odoo lists in DP_TARGETS (Local/<ext>@ring-device/n&...);
+ ;    with no device list, the desk extension and its Follow Me. NODEST makes an unanswered extension
+ ;    return here instead of falling into its own voicemail.
+ same => n(owner),GotoIf($["${DP_TARGET_TYPE}" = "user"]?user)
+ same => n,GotoIf($["${DP_TARGET_TYPE}" = "team"]?queue:vm)
+ same => n(user),ExecIf($["${DP_TARGETS}" = ""]?Set(DP_TARGETS=Local/${FILTER(0-9,${DP_EXTENSION})}@from-queue/n))
+ same => n,Dial(${DP_TARGETS},${DP_RING1},${DP_DOPT})
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER" | "${DIALSTATUS}" = "CANCEL"]?done)
+ same => n,GotoIf($["${DP_TARGETS2}" = ""]?fwd)
+ same => n,Dial(${DP_TARGETS2},${DP_RING2},${DP_DOPT})
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER" | "${DIALSTATUS}" = "CANCEL"]?done)
+ ; owner mobile (DP_FORWARD, only when the owner switched forwarding on in Odoo), out through the outbound routes
+ same => n(fwd),GotoIf($["${DP_FORWARD}" = ""]?queue)
+ same => n,Set(__NODEST=)
+ same => n,Dial(Local/${DP_FORWARD}@from-internal/n,30,${DP_DOPT})
+ same => n,GotoIf($["${DIALSTATUS}" = "ANSWER" | "${DIALSTATUS}" = "CANCEL"]?done)
+ ; team queue / ring group (for a user: the overflow queue)
+ same => n(queue),Set(DP_Q=${FILTER(0-9,${IF($["${DP_TARGET_TYPE}" = "team"]?${DP_EXTENSION}:${DP_QUEUE})})})
+ same => n,GotoIf($["${DP_Q}" = ""]?vm)
+ same => n,Set(__NODEST=)
+ same => n,Goto(from-internal,${DP_Q},1)
+ same => n(vm),Goto(vm-fallback,s,1)
+ same => n(done),Hangup()
+
+ ; 2) and 3) AstDB table, then the Odoo default queue, then PBX_DEFAULT_DEST, then voicemail
+ same => n(table),Set(DP_DEST=${DB(PBX/did/${DP_K})})
+ same => n,GotoIf($["${DP_DEST}" != ""]?go)
+ same => n,GotoIf($["${DP_TARGET_TYPE}" = "team" & "${DP_EXTENSION}" != ""]?queue)
+ same => n,Set(DP_DEST=${PBX_DEFAULT_DEST})
+ same => n,GotoIf($["${DP_DEST}" = ""]?vm)
+ same => n(go),Set(__NODEST=)
+ same => n,Goto(from-internal,${DP_DEST},1)
+exten => s,1,Goto(vm-fallback,s,1)
+
+; --- Gateways (GSM or analog) that deliver calls with a PJSIP endpoint using context from-gateway.
+; Analog desks dial 9 + extension; anything else is a GSM call and goes to the DID table.
+[from-gateway]
+exten => _X.,1,GotoIf($[${REGEX("^3[0-9]{2}$" ${CALLERID(num)})}]?analog)
+ same => n,Set(DP_GSM_DID=${DB(PBX/gsm_did)})   ; DID that routes calls arriving on the GSM SIM (asterisk -rx "database put PBX gsm_did <DID>")
+ same => n,Goto(from-trunk,${DP_GSM_DID},1)
+ same => n(analog),Goto(from-internal,${EXTEN},1)
+
+; --- Ring ALL current registrations of one PJSIP extension (browser tabs, desk phone, app).
+; Plain PJSIP/<ext> would dial only the first contact. No follow-me or voicemail here: the caller decides.
+[ring-device]
+exten => _X.,1,Set(DP_DC=${PJSIP_DIAL_CONTACTS(${EXTEN})})
+ same => n,GotoIf($["${DP_DC}" = ""]?unavail)
+ same => n,Dial(${DP_DC},${IF($["${DP_RING}" != ""]?${DP_RING}:60)},tT)
+ same => n,Hangup()
+ same => n(unavail),Hangup(20)
+
+; --- Call recording, FreePBX style: file in /var/spool/asterisk/monitor/YYYY/MM/DD, name in CDR(recordingfile).
+; Call it with Gosub(call-record,s,1(in|out)).
+[call-record]
+exten => s,1,Set(DP_RECNAME=${ARG1}-${FILTER(0-9,${FROM_DID})}-${FILTER(0-9,${CALLERID(num)})}-${STRFTIME(${EPOCH},,%Y%m%d-%H%M%S)}-${UNIQUEID}.wav)
+ same => n,MixMonitor(${ASTSPOOLDIR}/monitor/${STRFTIME(${EPOCH},,%Y/%m/%d)}/${DP_RECNAME},ab)
+ same => n,Set(CDR(recordingfile)=${DP_RECNAME})
+ same => n,Set(__REC_STATUS=RECORDING)
+ same => n,Return()
+
+; --- Voicemail when nobody answers. Box = DP_VM_BOX (set by pbx-route.agi from the connector ini), else
+; PBX_FALLBACK_VM. DP_VM_MSG (optional greeting made by the connector, sound name) plays first.
+; After the message the call continues in [vm-fallback-done]: a hook for your own follow-up.
+[vm-fallback]
+exten => s,1,Answer()
+ same => n,ExecIf($["${DP_VM_MSG}" != ""]?Playback(${DP_VM_MSG}):Playback(vm-nobodyavail))
+ same => n,VoiceMail(${IF($["${DP_VM_BOX}" != ""]?${DP_VM_BOX}:${PBX_FALLBACK_VM})}@default,s)
+ same => n,Goto(vm-fallback-done,s,1)
+
+[vm-fallback-done]
+exten => s,1,Hangup()
+
+; --- Outbound caller ID. Called by the predial hook (extensions_override_freepbx.conf).
+; Takes the caller ID from AstDB PBX/outcid/<ext> only on the trunks in PBX_OUTCID_TRUNKS.
+; FreePBX 17 keeps the trunk name in OUT_<n>_SUFFIX ("@carrier"). The caller is REALCALLERIDNUM.
+; To ask an external service instead, replace the DB() line with an AGI call.
+; A caller ID fixed earlier on the call (DP_CID_FIXED, for example by [c2c] from the Odoo-chosen number) wins.
+[outcid]
+exten => s,1,ExecIf($["${DP_CID_FIXED}" != ""]?Set(CALLERID(num)=${DP_CID_FIXED}))
+ same => n,ExecIf($["${DP_CID_FIXED}" != ""]?Set(CDR(outbound_cnum)=${DP_CID_FIXED}))
+ same => n,ExecIf($["${DP_CID_FIXED}" != ""]?Return())
+ same => n,Set(DP_TRUNK=${CUT(OUT_${DIAL_TRUNK}_SUFFIX,@,2)})
+ same => n,GotoIf($["${PBX_OUTCID_TRUNKS}" = "" | "${DP_TRUNK}" = ""]?done)
+ same => n,GotoIf($[${REGEX("^(${PBX_OUTCID_TRUNKS})$" ${DP_TRUNK})}]?ask:done)
+ same => n(ask),Set(DP_WHO=${IF($["${REALCALLERIDNUM}" != ""]?${REALCALLERIDNUM}:${AMPUSER})})
+ same => n,Set(DP_CID=${DB(PBX/outcid/${DP_WHO})})
+ same => n,ExecIf($["${DP_CID}" != ""]?Set(CALLERID(num)=${DP_CID}))
+ same => n,ExecIf($["${DP_CID}" != ""]?Set(CDR(outbound_cnum)=${DP_CID}))
+ same => n(done),Return()
+
+; --- Restricted extensions: only callers matching PBX_PAGE_ALLOWED may reach them.
+; 1) PA speaker (SIP phone with auto-answer)
+[from-internal-custom]
+exten => ${PBX_PA_EXT},1,NoOp(PA from ${CHANNEL(endpoint)} cid ${CALLERID(num)})
+ same => n,Set(DP_SRC=${IF($["${CHANNEL(channeltype)}" = "PJSIP"]?${CHANNEL(endpoint)}:${CALLERID(num)})})
+ same => n,GotoIf(${REGEX("${PBX_PAGE_ALLOWED}" ${DP_SRC})}?allowed)
+ same => n,Answer()
+ same => n,Playback(ss-noservice)
+ same => n,Hangup(21)
+ same => n(allowed),Goto(ext-local,${PBX_PA_EXT},1)
+
+; 2) Multicast paging to desk phones (phones listen on PBX_PAGE_MCAST; Grandstream: multicast listening)
+[from-internal-custom]
+exten => ${PBX_PAGE_EXT},1,NoOp(Desk page from ${CHANNEL(endpoint)} cid ${CALLERID(num)})
+ same => n,Set(DP_SRC=${IF($["${CHANNEL(channeltype)}" = "PJSIP"]?${CHANNEL(endpoint)}:${CALLERID(num)})})
+ same => n,GotoIf(${REGEX("${PBX_PAGE_ALLOWED}" ${DP_SRC})}?desk-page,s,1)
+ same => n,Answer()
+ same => n,Playback(ss-noservice)
+ same => n,Hangup(21)
+
+[desk-page]
+exten => s,1,Page(MulticastRTP/basic/${PBX_PAGE_MCAST},,120)
+ same => n,Hangup()
+
+; --- Gateway heartbeat endpoint: answers OPTIONS heartbeats only; anything dialled hangs up.
+[gw-heartbeat]
+exten => _[0-9a-zA-Z*#+].,1,Hangup(21)
+exten => s,1,Hangup(21)
+
+; --- Listen in (ChanSpy). An external tool (AMI Originate) rings the supervisor's phone into this context
+; with DP_SPY_CHAN and DP_SPY_OPTS set: qE = listen, qEw = whisper, qEB = join. Protect AMI access.
+[call-spy]
+exten => s,1,NoOp(Listen-in on ${DP_SPY_CHAN} (${DP_SPY_OPTS}))
+ same => n,Answer()
+ same => n,ChanSpy(${DP_SPY_CHAN},${DP_SPY_OPTS})
+ same => n,Hangup()
+
+; --- In-call features (feature codes from features_applicationmap_custom.conf).
+; *3: transfer the other party to a number typed by the user. *5: add a third party to the call.
+[feat-fwd]
+exten => s,1,GotoIf($[${REGEX("^PJSIP/[0-9]+-" ${CHANNEL})}]?ok)
+ same => n,Return()
+ same => n(ok),Set(DP_P=${BRIDGEPEER})
+ same => n,GotoIf($["${DP_P}" = ""]?bye)
+ same => n,Read(DP_N,beep,15,,1,5)
+ same => n,GotoIf($["${DP_N}" = ""]?bye)
+ same => n,NoOp(Forward ${DP_P} -> ${DP_N} by ${CHANNEL})
+ same => n,ChannelRedirect(${DP_P},${TRANSFER_CONTEXT},${DP_N},1)
+ same => n,Hangup()
+ same => n(bye),Return()
+
+[feat-conf]
+exten => s,1,GotoIf($[${REGEX("^PJSIP/[0-9]+-" ${CHANNEL})}]?ok)
+ same => n,Return()
+ same => n(ok),Set(DP_P=${BRIDGEPEER})
+ same => n,GotoIf($["${DP_P}" = ""]?bye)
+ same => n,Read(DP_N,beep,15,,1,5)
+ same => n,GotoIf($["${DP_N}" = ""]?bye)
+ same => n,Set(DP_E=${CUT(CUT(CHANNEL,/,2),-,1)})
+ same => n,Set(DP_R=gc${EPOCH}${RAND(100,999)})
+ same => n,Set(DB(pbxconf/${DP_R})=${DP_N}^${DP_E})
+ ; the new leg joins THIS call when it answers; nobody is moved
+ same => n,Originate(Local/${DP_R}@feat-conf-dial,app,BridgeAdd,${CHANNEL},,45,a)
+ same => n(bye),Return()
+
+[feat-conf-dial]
+exten => _gc.,1,Set(DP_D=${DB_DELETE(pbxconf/${EXTEN})})
+ same => n,Set(CALLERID(num)=${CUT(DP_D,^,2)})
+ same => n,Set(CALLERID(name)=)
+ same => n,Set(__AMPUSER=${CUT(DP_D,^,2)})
+ same => n,Goto(from-internal,${CUT(DP_D,^,1)},1)
+
+; --- Integration contexts (click-to-call, ring-person, away, messages, pickup, botcall-voice).
+#include extensions_pbx_custom.conf
+; Written by pbx-pickup-sync from Odoo (context [pickup-groups]); absent until the connector runs.
+#tryinclude extensions_pbx_pickup.conf

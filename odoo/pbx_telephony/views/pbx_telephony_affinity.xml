@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_telephony_affinity_view_list" model="ir.ui.view">
+        <field name="name">pbx.telephony.affinity.list</field>
+        <field name="model">pbx.telephony.affinity</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="phone" />
+                <field name="partner_id" />
+                <field name="user_id" widget="many2one_avatar_user" />
+                <field name="team_id" />
+                <field name="team_priority" optional="hide" />
+                <field name="last_contact" />
+                <field name="last_direction" />
+                <field name="last_duration" optional="hide" />
+                <field name="contact_count" optional="show" />
+                <field name="active" column_invisible="1" />
+            </list>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_affinity_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.affinity.form</field>
+        <field name="model">pbx.telephony.affinity</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="phone" readonly="1" />
+                            <field name="partner_id" />
+                            <field name="user_id" />
+                            <field name="team_id" />
+                        </group>
+                        <group>
+                            <field name="last_contact" />
+                            <field name="last_direction" />
+                            <field name="last_call_id" />
+                            <field name="last_duration" />
+                            <field name="contact_count" />
+                            <field name="active" />
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_affinity_view_search" model="ir.ui.view">
+        <field name="name">pbx.telephony.affinity.search</field>
+        <field name="model">pbx.telephony.affinity</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="phone" />
+                <field name="partner_id" />
+                <field name="user_id" />
+                <field name="team_id" />
+                <filter name="mine" string="My customers" domain="[('user_id', '=', uid)]" />
+                <filter name="released" string="Released" domain="[('active', '=', False)]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_user" string="Employee" context="{'group_by': 'user_id'}" />
+                    <filter name="group_team" string="Team" context="{'group_by': 'team_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="pbx_telephony_affinity_action" model="ir.actions.act_window">
+        <field name="name">Customer Ownership</field>
+        <field name="res_model">pbx.telephony.affinity</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No customer relationships yet</p>
+            <p>
+                Rows appear automatically when an answered call lasts longer than
+                the minimum talk time. The employee who last spoke to a customer
+                receives that customer's next inbound call on any number.
+            </p>
+        </field>
+    </record>
+</odoo>

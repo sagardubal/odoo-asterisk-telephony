@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="pbx_telephony_did_state_wizard_view_form" model="ir.ui.view">
+        <field name="name">pbx.telephony.did.state.wizard.form</field>
+        <field name="model">pbx.telephony.did.state.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="did_ids" widget="many2many_tags" readonly="1" />
+                    <field name="new_state" readonly="1" />
+                    <field
+                        name="reason"
+                        placeholder="Why? e.g. carrier spam-labelled, customer complaint, number surrendered to Plivo..."
+                    />
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" />
+                    <button special="cancel" string="Cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

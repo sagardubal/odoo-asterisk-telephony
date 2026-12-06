@@ -1,0 +1,11 @@
+; Register to the SIP carrier (carriers that need REGISTER, not IP-only authentication).
+[${PBX_TRUNK_NAME}-reg]
+type=registration
+transport=transport-${PBX_TRUNK_NAME}
+outbound_auth=${PBX_TRUNK_NAME}-auth
+server_uri=sip:${PBX_TRUNK_SERVER}:${PBX_TRUNK_PORT}
+client_uri=sip:${PBX_TRUNK_USER}@${PBX_TRUNK_SERVER}:${PBX_TRUNK_PORT}
+retry_interval=60
+expiration=600
+line=yes
+endpoint=${PBX_TRUNK_NAME}

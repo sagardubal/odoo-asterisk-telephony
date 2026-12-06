@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.PhoneBoard">
+        <div class="o_pbx_phone_board o_action h-100 overflow-auto p-3 bg-view">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <h2 class="me-3 mb-0">Phone Board</h2>
+                <div class="btn-group">
+                    <button t-foreach="filters" t-as="f" t-key="f[0]"
+                            t-attf-class="btn btn-sm #{state.filter === f[0] ? 'btn-primary' : 'btn-secondary'}"
+                            t-on-click="() => this.setFilter(f[0])">
+                        <t t-esc="f[1]" />
+                        <t t-if="f[0] !== 'all'"> (<t t-esc="counts[f[0]]" />)</t>
+                    </button>
+                </div>
+                <div class="btn-group">
+                    <button t-foreach="groupings" t-as="g" t-key="g[0]"
+                            t-attf-class="btn btn-sm #{state.groupBy === g[0] ? 'btn-primary' : 'btn-secondary'}"
+                            t-on-click="() => this.setGroupBy(g[0])">
+                        <t t-esc="g[1]" />
+                    </button>
+                </div>
+                <input class="form-control form-control-sm w-auto" placeholder="Search name or number"
+                       t-model="state.search" />
+                <div t-if="state.data and state.data.can_listen" class="d-flex align-items-center gap-1">
+                    <span class="small text-muted"><i class="fa fa-headphones me-1" />Listen on</span>
+                    <select class="form-select form-select-sm w-auto" t-model="state.listenOn">
+                        <option t-foreach="state.data.listen_devices" t-as="d" t-key="d.number"
+                                t-att-value="d.number" t-esc="d.label" />
+                    </select>
+                </div>
+                <span class="ms-auto small text-muted" t-if="state.data">
+                    <t t-if="state.data.ok">PBX connector OK</t>
+                    <t t-else=""><span class="text-danger">PBX connector: <t t-esc="state.data.error" /></span></t>
+                    · updated <t t-esc="state.data.fetched_at" /> UTC · refreshes every 10 s
+                </span>
+            </div>
+            <div t-if="state.error" class="alert alert-danger" t-esc="state.error" />
+            <div t-if="state.loading" class="text-muted">Loading…</div>
+            <t t-if="state.data">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <div t-foreach="state.data.trunks" t-as="trunk" t-key="trunk.name"
+                         t-attf-class="o_pbx_trunk card px-3 py-2 #{trunk.status === 'up' ? 'border-success' : 'border-danger'}">
+                        <div class="small text-muted">Trunk</div>
+                        <div class="fw-bold">
+                            <i t-attf-class="fa fa-circle me-1 #{trunk.status === 'up' ? 'text-success' : 'text-danger'}" />
+                            <t t-esc="trunk.name" />
+                        </div>
+                        <div class="small"><t t-esc="trunk.status" /><t t-if="trunk.rtt_ms"> · <t t-esc="trunk.rtt_ms" /> ms</t></div>
+                    </div>
+                    <div t-if="state.data.gsm and state.data.gsm.name"
+                         t-attf-class="o_pbx_trunk card px-3 py-2 #{state.data.gsm.registered ? 'border-success' : 'border-danger'}">
+                        <div class="small text-muted">GSM link</div>
+                        <div class="fw-bold">
+                            <i t-attf-class="fa fa-circle me-1 #{state.data.gsm.registered ? 'text-success' : 'text-danger'}" />
+                            <t t-esc="state.data.gsm.name" />
+                        </div>
+                        <div class="small" t-esc="state.data.gsm.status" />
+                    </div>
+                    <div t-if="state.data.unknown_online.length" class="card px-3 py-2 border-warning">
+                        <div class="small text-muted">Online, not in Odoo</div>
+                        <div class="fw-bold" t-esc="state.data.unknown_online.join(', ')" />
+                    </div>
+                </div>
+                <div t-foreach="groups" t-as="group" t-key="group.name" class="mb-3">
+                    <h5 class="text-muted" t-esc="group.name" />
+                    <div class="d-flex flex-wrap gap-2">
+                        <div t-foreach="group.rows" t-as="row" t-key="row.id"
+                             class="o_pbx_board_card card p-2 cursor-pointer"
+                             t-on-click="() => this.openExtension(row)">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <span class="fw-bold fs-5" t-esc="row.number" />
+                                <span t-attf-class="badge #{statusClass(row)}" t-esc="statusLabel(row)" />
+                            </div>
+                            <div class="text-truncate" t-esc="row.assigned_to or row.name" />
+                            <div class="small text-muted text-truncate">
+                                <t t-if="row.contacts"><t t-esc="row.contacts" /> device(s)</t>
+                                <t t-if="row.user_agents.length"> · <t t-esc="row.user_agents.join(', ')" /></t>
+                                <t t-if="row.dnd"> · <span class="text-danger">DND</span></t>
+                            </div>
+                            <div t-foreach="row.calls" t-as="call" t-key="call_index" class="o_pbx_board_call small mt-1">
+                                <div>
+                                    <i t-attf-class="fa fa-phone me-1 #{call.talking ? 'text-success' : 'text-warning'}" />
+                                    <t t-esc="call.peer_name or call.peer or '?'" />
+                                    <t t-if="call.peer_name and call.peer"> <span class="text-muted" t-esc="call.peer" /></t>
+                                </div>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span t-attf-class="fw-bold font-monospace #{call.talking ? 'text-success' : 'text-warning'}"
+                                          t-esc="fmtDuration(liveSeconds(call))" />
+                                    <span t-if="!call.talking" class="text-warning">ringing</span>
+                                    <span t-if="state.data.can_listen and call.talking and call.channel" class="ms-auto btn-group">
+                                        <button class="btn btn-sm btn-light py-0 px-1" title="Listen (silent)"
+                                                t-on-click.stop="() => this.listen(row, call, 'listen')"><i class="fa fa-headphones" /></button>
+                                        <button class="btn btn-sm btn-light py-0 px-1" title="Whisper (only our agent hears you)"
+                                                t-on-click.stop="() => this.listen(row, call, 'whisper')"><i class="fa fa-commenting-o" /></button>
+                                        <button class="btn btn-sm btn-light py-0 px-1" title="Join (everyone hears you)"
+                                                t-on-click.stop="() => this.listen(row, call, 'join')"><i class="fa fa-users" /></button>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

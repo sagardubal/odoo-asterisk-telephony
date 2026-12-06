@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+# AGI(/usr/local/lib/pbx-connector/bin/pbx-message.agi,${EXTEN},${BASE64_ENCODE(${MESSAGE(from)})},${BASE64_ENCODE(${MESSAGE(body)})})
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+from pbx_connector.cli import main  # noqa: E402
+
+# asterisk user: reads the small AGI config (+ the world-readable directory cache)
+cfg = os.environ.get("PBX_CONNECTOR_AGI_INI", "/etc/pbx-connector-agi.ini")
+sys.exit(main(["agi-message", "--config", cfg]))

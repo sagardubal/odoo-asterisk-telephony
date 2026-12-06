@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="pbx_telephony.CallTimeline">
+        <div class="o_pbx_tl o_action h-100 d-flex flex-column bg-view position-relative">
+            <!-- toolbar -->
+            <div class="d-flex align-items-center flex-wrap gap-2 p-3 pb-2">
+                <h2 class="me-3 mb-0">Call Timeline</h2>
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.setDays(0)">Today</button>
+                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.setDays(-1)">Yesterday</button>
+                    <button class="btn btn-sm btn-secondary" t-on-click="setWeek">This week</button>
+                </div>
+                <input type="date" class="form-control form-control-sm w-auto" t-att-value="state.dateFrom"
+                       t-on-change="(ev) => this.onDate('dateFrom', ev)" aria-label="From" />
+                <span class="text-muted">to</span>
+                <input type="date" class="form-control form-control-sm w-auto" t-att-value="state.dateTo"
+                       t-on-change="(ev) => this.onDate('dateTo', ev)" aria-label="To" />
+                <div class="btn-group ms-2" role="group" aria-label="Calls">
+                    <t t-foreach="[['all', 'All calls'], ['external', 'External'], ['internal', 'Internal']]"
+                       t-as="s" t-key="s[0]">
+                        <button t-attf-class="btn btn-sm #{state.scope === s[0] ? 'btn-primary' : 'btn-secondary'}"
+                                t-on-click="() => this.setScope(s[0])" t-esc="s[1]" />
+                    </t>
+                </div>
+                <input type="search" class="form-control form-control-sm w-auto ms-auto" placeholder="Find a person"
+                       t-model="state.search" />
+            </div>
+            <!-- legend (click to hide a kind) + zoom -->
+            <div class="d-flex align-items-center flex-wrap gap-2 px-3 pb-2">
+                <t t-set="kindCounts" t-value="counts" />
+                <t t-foreach="kinds" t-as="k" t-key="k.key">
+                    <button t-attf-class="btn btn-sm o_pbx_tl_kind #{state.hidden[k.key] ? 'o_off' : ''}"
+                            t-on-click="() => this.toggleKind(k.key)"
+                            t-att-title="state.hidden[k.key] ? 'Show' : 'Hide'">
+                        <span class="o_pbx_tl_swatch" t-attf-style="background: #{k.color}" />
+                        <t t-esc="k.label" />
+                        <span class="text-muted ms-1" t-esc="kindCounts[k.key]" />
+                    </button>
+                </t>
+                <span class="text-muted small ms-2">Light = ringing, solid = talking</span>
+                <div class="ms-auto d-flex align-items-center gap-1">
+                    <span class="text-muted small me-1" t-esc="spanLabel" />
+                    <button class="btn btn-sm btn-secondary" title="Zoom out" t-on-click="() => this.zoom(2)">
+                        <i class="fa fa-search-minus" />
+                    </button>
+                    <button class="btn btn-sm btn-secondary" title="Zoom in" t-on-click="() => this.zoom(0.5)">
+                        <i class="fa fa-search-plus" />
+                    </button>
+                    <button class="btn btn-sm btn-secondary" t-on-click="workHours">9–19</button>
+                    <button class="btn btn-sm btn-secondary" t-on-click="fit">Fit</button>
+                </div>
+            </div>
+            <div t-if="state.data and state.data.truncated" class="alert alert-warning mx-3 py-1 mb-2">
+                Showing the first <t t-esc="state.data.calls" /> calls only: pick a shorter period.
+            </div>
+            <!-- time axis -->
+            <div class="d-flex o_pbx_tl_axis border-bottom" t-attf-style="height: #{headH}px">
+                <div class="o_pbx_tl_names" />
+                <div class="flex-grow-1 position-relative overflow-hidden">
+                    <svg t-att-width="state.width" t-att-height="headH" class="d-block">
+                        <t t-foreach="ticks" t-as="tk" t-key="tk.t">
+                            <line t-att-x1="tk.x" t-att-x2="tk.x" t-att-y1="headH - 6" t-att-y2="headH"
+                                  class="o_pbx_tl_tick" />
+                            <text t-att-x="tk.x + 3" t-att-y="headH - 10"
+                                  t-attf-class="o_pbx_tl_label #{tk.major ? 'fw-bold' : ''}" t-esc="tk.label" />
+                        </t>
+                    </svg>
+                </div>
+            </div>
+            <!-- rows -->
+            <div class="flex-grow-1 overflow-auto o_pbx_tl_scroll">
+                <div t-if="state.loading" class="p-4 text-muted"><i class="fa fa-spinner fa-spin me-2" />Loading calls…</div>
+                <div t-elif="!lines.length" class="p-4 text-muted">No calls in this period.</div>
+                <div class="d-flex" t-attf-style="min-height: #{bodyHeight}px">
+                    <div class="o_pbx_tl_names">
+                        <t t-foreach="lines" t-as="ln" t-key="ln.key">
+                            <div t-if="ln.type === 'dept'" class="o_pbx_tl_dept cursor-pointer"
+                                 t-attf-style="height: #{rowH}px" t-on-click="() => this.toggleDept(ln.group.id)">
+                                <i t-attf-class="fa fa-caret-#{ln.group.collapsed ? 'right' : 'down'} me-1" />
+                                <t t-esc="ln.group.name" />
+                                <span class="text-muted fw-normal ms-1">
+                                    <t t-esc="ln.group.rows.length" /> · <t t-esc="ln.group.calls" /> calls
+                                </span>
+                            </div>
+                            <div t-else="" class="o_pbx_tl_person text-truncate" t-attf-style="height: #{rowH}px"
+                                 t-att-title="ln.row.name">
+                                <t t-esc="ln.row.name" />
+                                <span class="text-muted ms-1" t-esc="ln.row.shown.length" />
+                            </div>
+                        </t>
+                    </div>
+                    <div class="flex-grow-1 position-relative o_pbx_tl_chart" t-ref="chart"
+                         t-on-wheel="onWheel" t-on-pointerdown="onPointerDown" t-on-pointermove="onPointerMove"
+                         t-on-pointerup="onPointerUp" t-on-pointerleave="hideTip">
+                        <svg t-att-width="state.width" t-att-height="bodyHeight" class="d-block">
+                            <t t-foreach="ticks" t-as="tk" t-key="tk.t">
+                                <line t-att-x1="tk.x" t-att-x2="tk.x" y1="0" t-att-y2="bodyHeight"
+                                      t-attf-class="o_pbx_tl_grid #{tk.major ? 'o_major' : ''}" />
+                            </t>
+                            <t t-foreach="lines" t-as="ln" t-key="ln.key">
+                                <rect t-if="ln.type === 'dept'" x="0" t-att-y="ln.y" t-att-width="state.width"
+                                      t-att-height="rowH" class="o_pbx_tl_deptbg" />
+                                <g t-else="">
+                                    <t t-foreach="bars(ln.row)" t-as="b" t-key="b.id + b.kind">
+                                        <g class="o_pbx_tl_bar" t-on-mousemove="(ev) => this.showTip(ev, ln.row, b.call)"
+                                           t-on-click="() => this.openCall(b.id)">
+                                            <rect t-att-x="b.x0" t-att-y="ln.y + 5" t-att-width="b.x1 - b.x0"
+                                                  t-att-height="rowH - 10" rx="2" t-att-fill="b.color"
+                                                  t-att-fill-opacity="b.kind === 'missed' or b.kind === 'busy' or b.kind === 'noans' ? 0.9 : 0.35" />
+                                            <rect t-if="b.x1 - b.x0 - b.ringW > 0 and !['missed', 'busy', 'noans'].includes(b.kind)"
+                                                  t-att-x="b.x0 + b.ringW" t-att-y="ln.y + 5"
+                                                  t-att-width="Math.max(b.x1 - b.x0 - b.ringW, 2)"
+                                                  t-att-height="rowH - 10" rx="2" t-att-fill="b.color" />
+                                        </g>
+                                    </t>
+                                </g>
+                            </t>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <!-- tooltip -->
+            <div t-if="state.tip" class="o_pbx_tl_tip shadow" t-attf-style="left: #{state.tip.left}px; top: #{state.tip.top}px">
+                <div class="fw-bold" t-esc="state.tip.person" />
+                <div><span class="o_pbx_tl_swatch" t-attf-style="background: #{state.tip.color}" />
+                    <t t-esc="state.tip.kind" /></div>
+                <div t-if="state.tip.other">With <b t-esc="state.tip.other" /></div>
+                <div class="text-muted" t-esc="state.tip.when" />
+                <div>Ring <t t-esc="state.tip.ring" /> · Talk <t t-esc="state.tip.talk" /></div>
+                <div class="text-muted small">Click to open the call</div>
+            </div>
+        </div>
+    </t>
+</templates>

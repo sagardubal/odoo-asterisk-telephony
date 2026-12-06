@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Example trunk record; details are filled in by hand (noupdate). -->
+<odoo noupdate="1">
+    <record id="trunk_carrier" model="pbx.telephony.trunk">
+        <field name="name">SIP carrier trunk</field>
+        <field name="provider">carrier</field>
+        <field name="state">draft</field>
+        <field name="pbx_trunk_name">Carrier</field>
+        <field name="sequence">10</field>
+    </record>
+</odoo>

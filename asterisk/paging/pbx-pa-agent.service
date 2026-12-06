@@ -1,0 +1,12 @@
+[Unit]
+Description=PA player (Odoo schedules, Play now, paging pause)
+After=pipewire.service pbx-pa-sip.service network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/pbx-pa/pa_agent.py
+Environment=SDL_AUDIODRIVER=pulseaudio
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

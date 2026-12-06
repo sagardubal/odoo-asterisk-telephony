@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo noupdate="1">
+    <record id="conference_800" model="pbx.telephony.conference">
+        <field name="name">Conference Room</field>
+        <field name="number">800</field>
+        <field name="notes">FreePBX Applications &gt; Conferences 800.</field>
+    </record>
+    <!-- calls are kept as done Call activities -->
+    <function model="voip.call" name="_pbx_setup_call_activity_type" />
+</odoo>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Sagar Dubal
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+     PA / Announcements: Raspberry Pi office PA, managers only. -->
+<odoo>
+    <record id="action_pbx_pa_dashboard" model="ir.actions.client">
+        <field name="name">PA Dashboard</field>
+        <field name="tag">pbx_telephony.pa_dashboard</field>
+    </record>
+
+    <menuitem id="menu_pbx_pa_root" name="PA / Announcements"
+              parent="menu_pbx_telephony_app" sequence="80"
+              groups="group_pa" />
+    <menuitem id="menu_pbx_pa_dashboard" name="Dashboard" parent="menu_pbx_pa_root"
+              action="action_pbx_pa_dashboard" sequence="5" />
+    <menuitem id="menu_pbx_pa_schedule" name="Schedule" parent="menu_pbx_pa_root"
+              action="action_pbx_pa_schedule" sequence="10" />
+    <menuitem id="menu_pbx_pa_audio" name="Audio library" parent="menu_pbx_pa_root"
+              action="action_pbx_pa_audio" sequence="20" />
+    <menuitem id="menu_pbx_pa_device" name="Players" parent="menu_pbx_pa_root"
+              action="action_pbx_pa_device" sequence="30" />
+    <menuitem id="menu_pbx_pa_log" name="Play log" parent="menu_pbx_pa_root"
+              action="action_pbx_pa_log" sequence="40" />
+    <menuitem id="menu_pbx_pa_command" name="Play now history" parent="menu_pbx_pa_root"
+              action="action_pbx_pa_command" sequence="50" />
+</odoo>
