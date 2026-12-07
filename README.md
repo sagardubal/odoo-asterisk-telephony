@@ -1,0 +1,1 @@
+# odoo-asterisk-telephony
